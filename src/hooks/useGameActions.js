@@ -1,6 +1,6 @@
 import { QUARTERS } from '../constants/timeline';
 import { ROLES } from '../constants/roles';
-import { GEOLOGICAL_CHARACTERISTICS, DRILL_SITES } from '../constants/geology';
+import { GEOLOGICAL_CHARACTERISTICS, DRILL_SITES, WELL_ZONES } from '../constants/geology';
 import { SEISMIC_PACKAGES, SEISMIC_ACQUISITION_MESSAGES, PROCESSING_WORKFLOWS, SEISMIC_CONTRACTORS, RISK_EFFECTS } from '../constants/seismic';
 import { PROBABILITIES, COSTS, APPRAISAL_STRATEGIES, WELL_TEST_TYPES, FACILITY_OPTIONS, FEED_STUDY_OPTIONS, LEASE_OPTIONS, calculateRoyaltyRate, FID_OPTIONS } from '../constants/economics';
 import { generateSeismicInterpretation, generateRawSeismicData } from '../utils/seismicGenerator';
@@ -785,6 +785,26 @@ export const useGameActions = () => {
     addNotification(`Development plan approved: ${wellCount} wells, NPV: $${(npv/1e6).toFixed(1)}M`, 'success');
   };
 
+  const confirmWellZones = (mode, allocation) => {
+    if (dispatch('confirmWellZones', mode, allocation) === '__dispatched__') return;
+    setProjectData(prev => ({
+      ...prev,
+      wellPlacementMode: mode,
+      wellZoneAllocation: mode === 'manual' ? allocation : null,
+    }));
+
+    if (mode === 'manual' && allocation) {
+      const parts = Object.entries(allocation)
+        .filter(([, n]) => n > 0)
+        .map(([z, n]) => `${WELL_ZONES[z].name}: ${n}`);
+      logDecision('Well Zone Placement', 0, `Manual — ${parts.join(', ')}`, 'Zone-specific production variance');
+      addNotification(`Well placement confirmed: ${parts.join(', ')}`, 'success');
+    } else {
+      logDecision('Well Zone Placement', 0, 'Automatic placement', 'Random zone distribution');
+      addNotification('Automatic well placement selected', 'info');
+    }
+  };
+
   const secureLoan = () => {
     if (dispatch('secureLoan') === '__dispatched__') return;
     const plan = projectData.developmentPlan;
@@ -836,13 +856,118 @@ export const useGameActions = () => {
     );
   };
 
+  // Pre-appraisal financing: exploration loan (higher rate, pre-reserves)
+  const secureAppraisalLoan = () => {
+    if (dispatch('secureAppraisalLoan') === '__dispatched__') return;
+    if (!appraisalStrategy) return;
+
+    const strat = APPRAISAL_STRATEGIES[appraisalStrategy];
+    let totalCost = applyGeoCost(strat.baseCost, 'appraisalWell');
+    if (feedStudy && FEED_STUDY_OPTIONS[feedStudy]) {
+      totalCost *= (1 + FEED_STUDY_OPTIONS[feedStudy].appraisalCostMod);
+    }
+    if (strat.includesWellTest && wellTestType) {
+      totalCost += WELL_TEST_TYPES[wellTestType]?.cost || 0;
+    }
+    if (hasRole('engineer')) {
+      totalCost *= (1 - getRoleBonus('drillingCostReduction'));
+    }
+
+    const shortfall = totalCost - budget;
+    if (shortfall <= 0) {
+      addNotification('Budget is sufficient — no loan needed.', 'info');
+      return;
+    }
+
+    const loanAmount = Math.ceil(shortfall * 1.3); // 30% buffer (higher risk pre-appraisal)
+    let interestRate = 0.15; // 15% — higher than 12% project finance (no confirmed reserves)
+
+    if (hasRole('finance')) {
+      interestRate -= getRoleBonus('betterFinancing');
+      addNotification(`Finance Manager: Negotiated better loan terms (${(interestRate * 100).toFixed(1)}% vs 15%)`, 'success');
+    }
+
+    const totalRepayment = Math.floor(loanAmount * (1 + interestRate));
+    const interestCost = totalRepayment - loanAmount;
+
+    setBudget(prev => prev + loanAmount);
+    setTotalSpent(prev => prev + interestCost);
+    setProjectData(prev => ({
+      ...prev,
+      loanAmount: (prev.loanAmount || 0) + loanAmount,
+      loanInterest: (prev.loanInterest || 0) + interestCost,
+      loanSource: prev.loanSource || 'appraisal',
+    }));
+
+    addNotification(
+      `Exploration finance secured: $${(loanAmount/1e6).toFixed(1)}M loan at ${(interestRate*100).toFixed(1)}% interest. Repayment: $${(totalRepayment/1e6).toFixed(1)}M`,
+      'success'
+    );
+    logDecision(
+      'Secure Appraisal Finance',
+      interestCost,
+      `Loan: $${(loanAmount/1e6).toFixed(1)}M at ${(interestRate*100).toFixed(1)}%, Interest: $${(interestCost/1e6).toFixed(1)}M`,
+      'Pre-appraisal debt — higher rate due to unconfirmed reserves'
+    );
+  };
+
+  // Pre-appraisal partner (farm-in): partner funds 60% of appraisal cost, takes 25% reserves
+  const appraisalPartner = () => {
+    if (dispatch('appraisalPartner') === '__dispatched__') return;
+    if (!appraisalStrategy) return;
+
+    const strat = APPRAISAL_STRATEGIES[appraisalStrategy];
+    let totalCost = applyGeoCost(strat.baseCost, 'appraisalWell');
+    if (feedStudy && FEED_STUDY_OPTIONS[feedStudy]) {
+      totalCost *= (1 + FEED_STUDY_OPTIONS[feedStudy].appraisalCostMod);
+    }
+    if (strat.includesWellTest && wellTestType) {
+      totalCost += WELL_TEST_TYPES[wellTestType]?.cost || 0;
+    }
+    if (hasRole('engineer')) {
+      totalCost *= (1 - getRoleBonus('drillingCostReduction'));
+    }
+
+    const partnerContribution = Math.ceil(totalCost * 0.6); // Partner pays 60%
+
+    setBudget(prev => prev + partnerContribution);
+    setProjectData(prev => ({
+      ...prev,
+      reserveEstimate: Math.floor(prev.reserveEstimate * 0.75), // Partner takes 25%
+      probabilityOfSuccess: Math.min(0.95, (prev.probabilityOfSuccess || 0) + 0.05),
+      appraisalPartnerUsed: true,
+    }));
+
+    addNotification(
+      `Appraisal partner secured! +$${(partnerContribution/1e6).toFixed(1)}M funding. Partner takes 25% reserve interest, +5% probability bonus.`,
+      'success'
+    );
+    logDecision(
+      'Invite Appraisal Partner (Farm-in)',
+      0,
+      `Partner contributes $${(partnerContribution/1e6).toFixed(1)}M (60% of appraisal). Reserves reduced by 25%, probability +5%`,
+      'Reserve dilution in exchange for funding and expertise'
+    );
+  };
+
   // Phase 1: Drill production wells only
   const executeWellDrilling = () => {
     if (dispatch('executeWellDrilling') === '__dispatched__') return;
     const plan = projectData.developmentPlan;
     if (!plan) return;
 
-    let wellCost = plan.wellCount * COSTS.developmentWell;
+    // Calculate cost with zone cost multipliers if manual placement
+    const zoneAlloc = projectData.wellZoneAllocation;
+    let wellCost;
+    if (zoneAlloc) {
+      wellCost = Object.entries(zoneAlloc).reduce((sum, [zoneId, count]) => {
+        if (!count) return sum;
+        const zoneMult = WELL_ZONES[zoneId]?.costMultiplier || 1.0;
+        return sum + count * COSTS.developmentWell * zoneMult;
+      }, 0);
+    } else {
+      wellCost = plan.wellCount * COSTS.developmentWell;
+    }
 
     // Apply execution strategy modifier from FID
     if (projectData.executionCapexModifier) {
@@ -868,7 +993,7 @@ export const useGameActions = () => {
     // Generate individual wells if detailed mode is on
     if (projectData.detailedWellMode) {
       const geo = getGeoCharacteristics();
-      const newWells = generateIndividualWells(plan.wellCount, geo);
+      const newWells = generateIndividualWells(plan.wellCount, geo, zoneAlloc);
       setIndividualWells(newWells);
       const ipRange = newWells.map(w => w.ip);
       addNotification(
@@ -906,12 +1031,23 @@ export const useGameActions = () => {
     }
 
     const netCost = cost - refund;
-    if (netCost > 0 && budget < netCost) {
+
+    // Use ref-based budget check to avoid stale closure issues
+    let rejected = false;
+    setBudget(prev => {
+      if (netCost > 0 && prev < netCost) {
+        rejected = true;
+        return prev; // no change
+      }
+      return prev - netCost;
+    });
+
+    // setBudget is synchronous within React's batching, so rejected is set immediately
+    if (rejected) {
       addNotification(`Insufficient budget for ${facilityDef.name}!`, 'error');
       return;
     }
 
-    setBudget(prev => prev - netCost);
     setTotalSpent(prev => prev + netCost);
     setSelectedFacilities(prev => ({ ...prev, [facilityId]: tierId }));
 
@@ -1520,6 +1656,13 @@ export const useGameActions = () => {
         addNotification('Seismic survey contract awarded to ' + ctrName, 'success');
       } else if (currentQuarter.gate === 'GATE_2') {
         const drillSuccess = drillExplorationWell(true);
+        // Log the exploration well decision regardless of outcome
+        logDecision(
+          'Drill Exploration Well',
+          gateCost,
+          drillSuccess ? 'Oil Discovered!' : 'Dry Hole',
+          'Exploration risk'
+        );
         if (!drillSuccess) {
           setTimeout(() => {
             setShowDecisionGate(false);
@@ -1708,7 +1851,10 @@ export const useGameActions = () => {
     drillExplorationWell,
     drillAppraisalWells,
     approveDevelopmentPlan,
+    confirmWellZones,
     secureLoan,
+    secureAppraisalLoan,
+    appraisalPartner,
     executeWellDrilling,
     selectFacility,
     confirmFacilities,
@@ -1830,8 +1976,11 @@ export const useGameActions = () => {
     drillExplorationWell,
     // Appraisal
     drillAppraisalWells,
+    secureAppraisalLoan,
+    appraisalPartner,
     // Development
     approveDevelopmentPlan,
+    confirmWellZones,
     secureLoan,
     executeWellDrilling,
     selectFacility,

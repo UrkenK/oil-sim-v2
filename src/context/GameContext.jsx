@@ -102,6 +102,8 @@ export const GameProvider = ({ children }) => {
     loanInterest: 0,
     loanSource: null,
     detailedWellMode: false,
+    wellPlacementMode: null,
+    wellZoneAllocation: null,
   });
 
   // Wells

@@ -98,3 +98,34 @@ export const DRILL_SITES = {
   C: { x: 65, y: 55, label: 'Site C — Eastern Flank', desc: 'Amplitude anomaly detected. Promising but uncertain seal.', probMod: 0.0, risk: 'Medium-High', color: '#f97316' },
   D: { x: 50, y: 70, label: 'Site D — Downdip Position', desc: 'Below the main closure. Low probability but possible stratigraphic trap.', probMod: -0.08, risk: 'High', color: '#ef4444' },
 };
+
+export const WELL_ZONES = {
+  crest: {
+    id: 'crest', name: 'Crest', x: 50, y: 33,
+    label: 'Reservoir Crest',
+    desc: 'Top of anticline. Best structural position, lowest water risk.',
+    ipMultiplier: 1.2, declineMultiplier: 0.85, waterCutMultiplier: 0.7,
+    costMultiplier: 1.0, color: '#10b981', risk: 'Low', maxWells: 4,
+  },
+  flank: {
+    id: 'flank', name: 'Flank', x: 35, y: 50,
+    label: 'Structure Flank',
+    desc: 'Good reservoir quality. Balanced risk and reward.',
+    ipMultiplier: 1.0, declineMultiplier: 1.0, waterCutMultiplier: 1.0,
+    costMultiplier: 1.0, color: '#3b82f6', risk: 'Medium', maxWells: 5,
+  },
+  perimeter: {
+    id: 'perimeter', name: 'Perimeter', x: 65, y: 55,
+    label: 'Reservoir Edge',
+    desc: 'Near water contact. Higher water cut risk, cheaper drilling.',
+    ipMultiplier: 0.85, declineMultiplier: 1.1, waterCutMultiplier: 1.4,
+    costMultiplier: 0.9, color: '#f59e0b', risk: 'Medium-High', maxWells: 5,
+  },
+  downdip: {
+    id: 'downdip', name: 'Downdip', x: 50, y: 72,
+    label: 'Below Closure',
+    desc: 'Below main closure. Low IP, fast water, but cheapest wells.',
+    ipMultiplier: 0.7, declineMultiplier: 1.2, waterCutMultiplier: 1.8,
+    costMultiplier: 0.8, color: '#ef4444', risk: 'High', maxWells: 4,
+  },
+};

@@ -1,6 +1,6 @@
 import React from 'react';
 import { AlertTriangle, DollarSign, CheckCircle } from 'lucide-react';
-import { COSTS, FACILITY_OPTIONS, FID_OPTIONS } from '../../constants/economics';
+import { COSTS, FACILITY_OPTIONS, FID_OPTIONS, FEED_STUDY_OPTIONS } from '../../constants/economics';
 import { useGame } from '../../context/GameContext';
 import { useRoleHelpers } from '../../hooks/useRoleHelpers';
 import { useGameActions } from '../../hooks/useGameActions';
@@ -14,6 +14,7 @@ const H1Y3Construction = () => {
     loanAssessment,
     selectedFacilities,
     fidSelections,
+    feedStudy,
   } = useGame();
 
   const { hasRole, getRoleBonus } = useRoleHelpers();
@@ -41,6 +42,9 @@ const H1Y3Construction = () => {
   const requiredFacilities = facilityEntries.filter(([, f]) => f.required);
   const allRequiredSelected = requiredFacilities.every(([id]) => selectedFacilities[id]);
 
+  const feedCostMod = feedStudy && FEED_STUDY_OPTIONS[feedStudy]
+    ? FEED_STUDY_OPTIONS[feedStudy].costOverrunRisk : 0;
+
   let totalFacilityCAPEX = 0;
   let combinedOpexMod = 0;
   let combinedProdMod = 0;
@@ -49,7 +53,7 @@ const H1Y3Construction = () => {
     if (!f) return;
     const t = f.tiers[tierId];
     if (!t) return;
-    totalFacilityCAPEX += applyGeoCost(t.cost, 'facility');
+    totalFacilityCAPEX += applyGeoCost(t.cost, 'facility') * (1 + feedCostMod);
     combinedOpexMod += t.opexModifier;
     combinedProdMod += t.productionModifier;
   });
@@ -346,7 +350,7 @@ const H1Y3Construction = () => {
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 mt-3">
                   {Object.entries(facility.tiers).map(([tierId, tier]) => {
                     const isSelected = selectedTier === tierId;
-                    const tierCost = applyGeoCost(tier.cost, 'facility');
+                    const tierCost = applyGeoCost(tier.cost, 'facility') * (1 + feedCostMod);
                     return (
                       <button
                         key={tierId}

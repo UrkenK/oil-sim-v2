@@ -36,7 +36,12 @@ const ACTION_AUTHORITY = {
 
   // Development planning
   approveDevelopmentPlan: ['finance', 'operations'],
+  confirmWellZones: ['engineer', 'geologist'],
   setFidSelection: ['any'],
+
+  // Pre-appraisal financing
+  secureAppraisalLoan: ['finance'],
+  appraisalPartner: ['any'],
 
   // H1 Y3 — Construction
   setLoanAssessment: ['any'],

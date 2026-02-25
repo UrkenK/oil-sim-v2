@@ -72,7 +72,12 @@ const DecisionGateModal = ({ gateEvaluation }) => {
           <div className="space-y-2">
             {currentGate.requirements.map((req, idx) => {
               let met = false;
-              if (req.key === 'budgetCheck') met = budget >= req.amount;
+              if (req.key === 'budgetCheck') {
+                const requiredAmount = req.amount === 'dynamic'
+                  ? getGateDynamicCost(currentQuarter.gate)
+                  : req.amount;
+                met = requiredAmount <= 0 || budget >= requiredAmount;
+              }
               else if (req.key === 'probabilityCalculated') met = projectData.probabilityOfSuccess > 0;
               else if (req.key === 'reservesEstimated') met = projectData.reserveEstimate > 0;
               else if (req.key === 'preliminaryNPV') met = calculateNPV(projectData.reserveEstimate || 0, 5, 10000) > 0;
