@@ -6,6 +6,7 @@ import { WELL_CONFIG, WELL_EVENTS, EVENT_CHECK_INTERVAL_DAYS } from '../constant
 import { OIL_PRICE_CONFIG, selectMarketEvent, applyEventImpact, applyDailyDrift } from '../constants/oilMarket';
 import { useGame } from '../context/GameContext';
 import { useRoleHelpers } from './useRoleHelpers';
+import { useTranslation } from '../i18n/I18nProvider';
 
 const PRODUCTION_LIMIT_DAYS = 3650;
 
@@ -26,6 +27,7 @@ export const useProductionSimulation = () => {
   } = useGame();
 
   const { hasRole, getRoleBonus } = useRoleHelpers();
+  const { t } = useTranslation();
 
   const currentQuarter = QUARTERS[currentQuarterIndex];
 
@@ -36,6 +38,10 @@ export const useProductionSimulation = () => {
   const addNotificationRef = useRef((msg, type) => {
     setNotifications(prev => [...prev, { id: Date.now() + Math.random(), message: msg, type }]);
   });
+
+  // Translation ref — read inside interval without adding to deps
+  const tRef = useRef(t);
+  useEffect(() => { tRef.current = t; }, [t]);
 
   // Oil price ref — read inside interval without adding to deps
   const oilPriceRef = useRef(oilPrice);
@@ -78,7 +84,7 @@ export const useProductionSimulation = () => {
           event: event.name,
           eventId: event.id,
         }]);
-        addNotificationRef.current(`Market: ${event.name} — oil now $${tickPrice.toFixed(2)}/bbl`, 'info');
+        addNotificationRef.current(tRef.current(`Market: ${event.name} — oil now $${tickPrice.toFixed(2)}/bbl`, `Рынок: ${event.name} — нефть $${tickPrice.toFixed(2)}/бар`), 'info');
       } else {
         // Daily random walk drift
         tickPrice = applyDailyDrift(tickPrice);
@@ -234,7 +240,7 @@ export const useProductionSimulation = () => {
                           ? { ...w, waterCut: Math.min(0.95, w.waterCut + eventDef.waterCutIncrease) }
                           : w
                       ));
-                      addNotificationRef.current(`${well.name}: Water breakthrough! (+${(eventDef.waterCutIncrease*100).toFixed(0)}% water cut)`, 'warning');
+                      addNotificationRef.current(tRef.current(`${well.name}: Water breakthrough! (+${(eventDef.waterCutIncrease*100).toFixed(0)}% water cut)`, `${well.name}: Прорыв воды! (+${(eventDef.waterCutIncrease*100).toFixed(0)}% обводнённость)`), 'warning');
                     } else if (eventDef.effect === 'production_loss') {
                       // Apply sand damage modifier
                       setIndividualWells(ws => ws.map(w =>
@@ -243,14 +249,14 @@ export const useProductionSimulation = () => {
                           : w
                       ));
                       setPendingWellEvents(pe => [...pe, eventInstance]);
-                      addNotificationRef.current(`${well.name}: ${eventDef.name} — production reduced`, 'error');
+                      addNotificationRef.current(tRef.current(`${well.name}: ${eventDef.name} — production reduced`, `${well.name}: ${eventDef.name} — добыча снижена`), 'error');
                     } else {
                       // repair or choice — requires player action
                       setIndividualWells(ws => ws.map(w =>
                         w.id === well.id ? { ...w, status: 'failed', dailyProduction: 0 } : w
                       ));
                       setPendingWellEvents(pe => [...pe, eventInstance]);
-                      addNotificationRef.current(`${well.name}: ${eventDef.name} — action required!`, 'error');
+                      addNotificationRef.current(tRef.current(`${well.name}: ${eventDef.name} — action required!`, `${well.name}: ${eventDef.name} — требуется действие!`), 'error');
                     }
                   }
                 });

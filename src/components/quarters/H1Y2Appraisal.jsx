@@ -7,6 +7,7 @@ import { useGame } from '../../context/GameContext';
 import { useRoleHelpers } from '../../hooks/useRoleHelpers';
 import { useGameActions } from '../../hooks/useGameActions';
 import { useAuthority } from '../../hooks/useAuthority';
+import { useTranslation } from '../../i18n/I18nProvider';
 import RoleSection from '../game/RoleSection';
 
 const H1Y2Appraisal = () => {
@@ -32,25 +33,26 @@ const H1Y2Appraisal = () => {
   } = useGameActions();
 
   const { authProps } = useAuthority();
+  const { t, ts } = useTranslation();
 
   return (
     <div className="bg-slate-800 rounded-xl p-6 border border-slate-700">
-      <h3 className="text-xl font-bold mb-4">H1 Year 2: Appraisal Program</h3>
+      <h3 className="text-xl font-bold mb-4">{t('H1 Year 2: Appraisal Program', 'Фаза 5: Программа оценки')}</h3>
 
       {/* Discovery Summary */}
       <div className="bg-emerald-900/30 border border-emerald-600 rounded-lg p-4 mb-4">
-        <h4 className="font-bold mb-2">Discovery Summary</h4>
+        <h4 className="font-bold mb-2">{t('Discovery Summary', 'Результаты открытия')}</h4>
         <div className="grid grid-cols-3 gap-3 text-sm">
           <div>
-            <span className="text-slate-400">Reserve Estimate:</span>
+            <span className="text-slate-400">{t('Reserve Estimate:', 'Оценка запасов:')}</span>
             <div className="font-bold text-lg">{(projectData.reserveEstimate/1e6).toFixed(1)}M bbl</div>
           </div>
           <div>
-            <span className="text-slate-400">Oil Quality:</span>
+            <span className="text-slate-400">{t('Oil Quality:', 'Качество нефти:')}</span>
             <div className="font-bold text-lg capitalize">{projectData.oilQuality}</div>
           </div>
           <div>
-            <span className="text-slate-400">Probability of Success:</span>
+            <span className="text-slate-400">{t('Probability of Success:', 'Вероятность успеха:')}</span>
             <div className="font-bold text-lg text-emerald-400">{((projectData.probabilityOfSuccess || 0) * 100).toFixed(0)}%</div>
           </div>
         </div>
@@ -59,8 +61,8 @@ const H1Y2Appraisal = () => {
       {/* Pre-appraisal Uncertainty Range */}
       {!projectData.appraisalComplete && (
         <div className="bg-blue-900/30 border border-blue-600 rounded-lg p-4 mb-4">
-          <h4 className="font-bold mb-2 text-blue-400">Pre-Appraisal Uncertainty</h4>
-          <p className="text-xs text-slate-400 mb-3">Current reserve estimate has high uncertainty. Appraisal will narrow this range.</p>
+          <h4 className="font-bold mb-2 text-blue-400">{t('Pre-Appraisal Uncertainty', 'Неопределённость до оценки')}</h4>
+          <p className="text-xs text-slate-400 mb-3">{t('Current reserve estimate has high uncertainty. Appraisal will narrow this range.', 'Текущая оценка запасов имеет высокую неопределённость. Программа оценки сузит этот диапазон.')}</p>
           <div className="relative h-8 bg-slate-700 rounded-full overflow-hidden mb-2">
             <div className="absolute left-[15%] right-[15%] h-full bg-yellow-600/40 rounded-full"></div>
             <div className="absolute left-[30%] right-[30%] h-full bg-yellow-500/50 rounded-full"></div>
@@ -77,8 +79,8 @@ const H1Y2Appraisal = () => {
       {/* Appraisal Strategy Selection */}
       {!projectData.appraisalComplete && (
         <div className="mb-4">
-          <h4 className="font-bold text-blue-400 mb-1">1. Select Appraisal Strategy</h4>
-          <p className="text-xs text-slate-400 mb-3">More comprehensive appraisal reduces uncertainty but costs more.</p>
+          <h4 className="font-bold text-blue-400 mb-1">{t('1. Select Appraisal Strategy', '1. Выберите стратегию оценки')}</h4>
+          <p className="text-xs text-slate-400 mb-3">{t('More comprehensive appraisal reduces uncertainty but costs more.', 'Более комплексная оценка снижает неопределённость, но стоит дороже.')}</p>
           <div className="grid grid-cols-3 gap-3">
             {Object.entries(APPRAISAL_STRATEGIES).map(([sId, strat]) => {
               const isSelected = appraisalStrategy === sId;
@@ -89,20 +91,20 @@ const H1Y2Appraisal = () => {
                   disabled={authProps('setAppraisalStrategy').disabled}
                   className={`p-3 rounded-lg border-2 text-left transition-all ${isSelected ? "border-emerald-400 bg-emerald-900/30" : "border-slate-600 bg-slate-700/50 hover:border-blue-500"}`}>
                   <div className="flex justify-between items-start mb-1">
-                    <div className="font-bold text-sm">{strat.name}</div>
-                    <span className={`text-xs px-2 py-0.5 rounded ${strat.badgeColor}`}>{strat.badge}</span>
+                    <div className="font-bold text-sm">{ts(strat, 'name')}</div>
+                    <span className={`text-xs px-2 py-0.5 rounded ${strat.badgeColor}`}>{ts(strat, 'badge')}</span>
                   </div>
-                  <div className="text-xs text-slate-400 mb-2">{strat.description}</div>
+                  <div className="text-xs text-slate-400 mb-2">{ts(strat, 'description')}</div>
                   <div className="space-y-1 text-xs">
-                    <div className="flex justify-between"><span className="text-slate-500">Wells:</span><span>{strat.wells}</span></div>
-                    <div className="flex justify-between"><span className="text-slate-500">Base cost:</span><span className="font-bold">${(totalCost/1e6).toFixed(1)}M</span></div>
-                    <div className="flex justify-between"><span className="text-slate-500">Uncertainty:</span><span>+/- {Math.round(strat.uncertaintyRange * 100)}%</span></div>
-                    <div className="flex justify-between"><span className="text-slate-500">Risk reduction:</span><span className={`${strat.riskReduction === "High" ? "text-emerald-400" : strat.riskReduction === "Medium" ? "text-yellow-400" : "text-red-400"}`}>{strat.riskReduction}</span></div>
+                    <div className="flex justify-between"><span className="text-slate-500">{t('Wells:', 'Скважины:')}</span><span>{strat.wells}</span></div>
+                    <div className="flex justify-between"><span className="text-slate-500">{t('Base cost:', 'Базовая стоимость:')}</span><span className="font-bold">${(totalCost/1e6).toFixed(1)}M</span></div>
+                    <div className="flex justify-between"><span className="text-slate-500">{t('Uncertainty:', 'Неопределённость:')}</span><span>+/- {Math.round(strat.uncertaintyRange * 100)}%</span></div>
+                    <div className="flex justify-between"><span className="text-slate-500">{t('Risk reduction:', 'Снижение риска:')}</span><span className={`${strat.riskReduction === "High" ? "text-emerald-400" : strat.riskReduction === "Medium" ? "text-yellow-400" : "text-red-400"}`}>{strat.riskReduction}</span></div>
                   </div>
                   <div className="mt-2 text-xs text-slate-500">
                     {strat.activities.map((a, i) => <span key={i} className="inline-block bg-slate-600/50 rounded px-1.5 py-0.5 mr-1 mb-1">{a}</span>)}
                   </div>
-                  {isSelected && <div className="text-xs text-emerald-400 mt-1 font-bold">Selected</div>}
+                  {isSelected && <div className="text-xs text-emerald-400 mt-1 font-bold">{t('Selected', 'Выбрано')}</div>}
                 </button>
               );
             })}
@@ -113,8 +115,8 @@ const H1Y2Appraisal = () => {
       {/* Well Test Type Selection */}
       {!projectData.appraisalComplete && appraisalStrategy && APPRAISAL_STRATEGIES[appraisalStrategy]?.includesWellTest && (
         <div className="mb-4">
-          <h4 className="font-bold text-blue-400 mb-1">2. Select Well Test Type</h4>
-          <p className="text-xs text-slate-400 mb-3">Well testing measures how the reservoir flows. Extended tests give more data but cost more.</p>
+          <h4 className="font-bold text-blue-400 mb-1">{t('2. Select Well Test Type', '2. Выберите тип испытания')}</h4>
+          <p className="text-xs text-slate-400 mb-3">{t('Well testing measures how the reservoir flows. Extended tests give more data but cost more.', 'Испытание скважины измеряет характеристики притока. Расширенные испытания дают больше данных, но стоят дороже.')}</p>
           <div className="grid grid-cols-2 gap-3">
             {Object.entries(WELL_TEST_TYPES).map(([tId, test]) => {
               const isSelected = wellTestType === tId;
@@ -123,17 +125,17 @@ const H1Y2Appraisal = () => {
                   title={authProps('setWellTestType').title}
                   disabled={authProps('setWellTestType').disabled}
                   className={`p-3 rounded-lg border-2 text-left transition-all ${isSelected ? "border-emerald-400 bg-emerald-900/30" : "border-slate-600 bg-slate-700/50 hover:border-blue-500"}`}>
-                  <div className="font-bold text-sm mb-1">{test.name}</div>
-                  <div className="text-xs text-slate-400 mb-2">{test.description}</div>
+                  <div className="font-bold text-sm mb-1">{ts(test, 'name')}</div>
+                  <div className="text-xs text-slate-400 mb-2">{ts(test, 'description')}</div>
                   <div className="space-y-1 text-xs">
-                    <div className="flex justify-between"><span className="text-slate-500">Cost:</span><span>${(test.cost/1e6).toFixed(1)}M</span></div>
-                    <div className="flex justify-between"><span className="text-slate-500">Duration:</span><span>{test.duration}</span></div>
-                    <div className="flex justify-between"><span className="text-slate-500">Accuracy bonus:</span><span className="text-emerald-400">+{Math.round(test.accuracyBonus * 100)}%</span></div>
+                    <div className="flex justify-between"><span className="text-slate-500">{t('Cost:', 'Стоимость:')}</span><span>${(test.cost/1e6).toFixed(1)}M</span></div>
+                    <div className="flex justify-between"><span className="text-slate-500">{t('Duration:', 'Длительность:')}</span><span>{test.duration}</span></div>
+                    <div className="flex justify-between"><span className="text-slate-500">{t('Accuracy bonus:', 'Бонус точности:')}</span><span className="text-emerald-400">+{Math.round(test.accuracyBonus * 100)}%</span></div>
                   </div>
                   <div className="mt-2 text-xs text-slate-500">
                     {test.dataProducts.map((d, i) => <span key={i} className="inline-block bg-slate-600/50 rounded px-1.5 py-0.5 mr-1 mb-1">{d}</span>)}
                   </div>
-                  {isSelected && <div className="text-xs text-emerald-400 mt-1 font-bold">Selected</div>}
+                  {isSelected && <div className="text-xs text-emerald-400 mt-1 font-bold">{t('Selected', 'Выбрано')}</div>}
                 </button>
               );
             })}
@@ -144,13 +146,13 @@ const H1Y2Appraisal = () => {
       {/* Risk Summary */}
       {!projectData.appraisalComplete && appraisalStrategy && (
         <div className="bg-orange-900/20 border border-orange-600/50 rounded-lg p-4 mb-4">
-          <h4 className="font-bold text-orange-400 mb-2">Key Appraisal Risks</h4>
+          <h4 className="font-bold text-orange-400 mb-2">{t('Key Appraisal Risks', 'Ключевые риски оценки')}</h4>
           <div className="grid grid-cols-2 gap-2 text-xs">
             {[
-              { name: "Reservoir connectivity", minimal: "High", standard: "Medium", comprehensive: "Low" },
-              { name: "Fluid contact uncertainty", minimal: "High", standard: "Medium", comprehensive: "Low" },
-              { name: "Permeability variation", minimal: "High", standard: "Low-Med", comprehensive: "Low" },
-              { name: "Reserve volume uncertainty", minimal: "High", standard: "Medium", comprehensive: "Low" },
+              { name: t("Reservoir connectivity", "Связность коллектора"), minimal: "High", standard: "Medium", comprehensive: "Low" },
+              { name: t("Fluid contact uncertainty", "Неопределённость контакта флюидов"), minimal: "High", standard: "Medium", comprehensive: "Low" },
+              { name: t("Permeability variation", "Вариации проницаемости"), minimal: "High", standard: "Low-Med", comprehensive: "Low" },
+              { name: t("Reserve volume uncertainty", "Неопределённость объёма запасов"), minimal: "High", standard: "Medium", comprehensive: "Low" },
             ].map((risk, i) => {
               const level = risk[appraisalStrategy];
               const color = level === "Low" ? "text-emerald-400" : level === "Medium" || level === "Low-Med" ? "text-yellow-400" : "text-red-400";
@@ -168,7 +170,7 @@ const H1Y2Appraisal = () => {
       {/* Budget Impact */}
       {!projectData.appraisalComplete && appraisalStrategy && (
         <div className="bg-slate-800/80 rounded-xl p-4 border border-amber-600/50 mb-4">
-          <h4 className="font-bold text-amber-400 mb-2">Budget Impact</h4>
+          <h4 className="font-bold text-amber-400 mb-2">{t('Budget Impact', 'Влияние на бюджет')}</h4>
           {(() => {
             const strat = APPRAISAL_STRATEGIES[appraisalStrategy];
             let totalCost = applyGeoCost(strat.baseCost, "appraisalWell");
@@ -177,10 +179,10 @@ const H1Y2Appraisal = () => {
             const remaining = budget - totalCost;
             return (
               <div className="space-y-2 text-sm">
-                <div className="flex justify-between"><span className="text-slate-400">Current budget:</span><span className="font-bold">${(budget/1e6).toFixed(1)}M</span></div>
-                <div className="flex justify-between"><span className="text-slate-400">Appraisal program:</span><span className="text-red-400">-${(totalCost/1e6).toFixed(1)}M</span></div>
+                <div className="flex justify-between"><span className="text-slate-400">{t('Current budget:', 'Текущий бюджет:')}</span><span className="font-bold">${(budget/1e6).toFixed(1)}M</span></div>
+                <div className="flex justify-between"><span className="text-slate-400">{t('Appraisal program:', 'Программа оценки:')}</span><span className="text-red-400">-${(totalCost/1e6).toFixed(1)}M</span></div>
                 <div className="border-t border-slate-600 my-1"></div>
-                <div className="flex justify-between font-bold"><span>Remaining:</span><span className={`${remaining > 0 ? "text-emerald-400" : "text-red-400"}`}>${(remaining/1e6).toFixed(1)}M</span></div>
+                <div className="flex justify-between font-bold"><span>{t('Remaining:', 'Остаток:')}</span><span className={`${remaining > 0 ? "text-emerald-400" : "text-red-400"}`}>${(remaining/1e6).toFixed(1)}M</span></div>
               </div>
             );
           })()}
@@ -214,10 +216,11 @@ const H1Y2Appraisal = () => {
           <div className="bg-orange-900/30 border border-orange-600 rounded-lg p-4 mb-4">
             <div className="flex items-center gap-2 mb-2">
               <AlertTriangle className="text-orange-400" size={20} />
-              <span className="font-bold text-orange-400">Insufficient Budget — Financing Required</span>
+              <span className="font-bold text-orange-400">{t('Insufficient Budget — Financing Required', 'Недостаточно средств — требуется финансирование')}</span>
             </div>
             <p className="text-sm text-slate-300 mb-4">
-              Appraisal program costs ${(totalCost/1e6).toFixed(1)}M but your budget is only ${(budget/1e6).toFixed(1)}M. Choose a financing option to proceed.
+              {t(`Appraisal program costs $${(totalCost/1e6).toFixed(1)}M but your budget is only $${(budget/1e6).toFixed(1)}M. Choose a financing option to proceed.`,
+                 `Программа оценки стоит $${(totalCost/1e6).toFixed(1)}M, но ваш бюджет только $${(budget/1e6).toFixed(1)}M. Выберите вариант финансирования.`)}
             </p>
 
             <div className="grid grid-cols-2 gap-4">
@@ -225,54 +228,54 @@ const H1Y2Appraisal = () => {
               <div className="bg-slate-900/50 border border-orange-600/50 rounded-lg p-4">
                 <div className="flex items-center gap-2 mb-3">
                   <DollarSign className="text-orange-400" size={18} />
-                  <h5 className="font-bold text-orange-400">Exploration Finance Loan</h5>
+                  <h5 className="font-bold text-orange-400">{t('Exploration Finance Loan', 'Кредит на разведку')}</h5>
                 </div>
-                <p className="text-xs text-slate-400 mb-3">Higher interest rate (15%) — no confirmed reserves as collateral yet.</p>
+                <p className="text-xs text-slate-400 mb-3">{t('Higher interest rate (15%) — no confirmed reserves as collateral yet.', 'Повышенная ставка (15%) — подтверждённых запасов в качестве залога пока нет.')}</p>
 
                 <div className="text-xs text-slate-400 space-y-1 mb-4">
                   <div className="flex justify-between">
-                    <span>Appraisal cost:</span>
+                    <span>{t('Appraisal cost:', 'Стоимость оценки:')}</span>
                     <span className="text-red-400 font-semibold">${(totalCost/1e6).toFixed(1)}M</span>
                   </div>
                   <div className="flex justify-between">
-                    <span>Current budget:</span>
+                    <span>{t('Current budget:', 'Текущий бюджет:')}</span>
                     <span className="text-emerald-400 font-semibold">${(budget/1e6).toFixed(1)}M</span>
                   </div>
                   <div className="flex justify-between">
-                    <span>Shortfall:</span>
+                    <span>{t('Shortfall:', 'Дефицит:')}</span>
                     <span className="text-orange-400 font-semibold">${(shortfall/1e6).toFixed(1)}M</span>
                   </div>
                   <div className="border-t border-slate-700 my-2"></div>
                   <div className="flex justify-between">
-                    <span>Loan amount (+30% buffer):</span>
+                    <span>{t('Loan amount (+30% buffer):', 'Сумма кредита (+30% буфер):')}</span>
                     <span className="text-yellow-400 font-semibold">${(loanAmount/1e6).toFixed(1)}M</span>
                   </div>
                   <div className="flex justify-between">
-                    <span>Interest rate:</span>
+                    <span>{t('Interest rate:', 'Процентная ставка:')}</span>
                     <span className={financeDiscount > 0 ? 'text-emerald-400 font-semibold' : 'text-red-400 font-semibold'}>
-                      {(effectiveRate * 100).toFixed(1)}%{financeDiscount > 0 && ' (Finance Mgr)'}
+                      {(effectiveRate * 100).toFixed(1)}%{financeDiscount > 0 && t(' (Finance Mgr)', ' (Фин. директор)')}
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span>Interest cost:</span>
+                    <span>{t('Interest cost:', 'Стоимость процентов:')}</span>
                     <span className="text-red-400 font-semibold">${(interestCost/1e6).toFixed(1)}M</span>
                   </div>
                   <div className="flex justify-between font-bold text-sm">
-                    <span className="text-slate-300">Total repayment:</span>
+                    <span className="text-slate-300">{t('Total repayment:', 'Полное погашение:')}</span>
                     <span className="text-orange-400">${(totalRepayment/1e6).toFixed(1)}M</span>
                   </div>
                 </div>
 
                 {/* Team Assessment */}
                 <div className="bg-slate-800/50 rounded-lg p-3 border border-slate-700 mb-3">
-                  <h6 className="font-bold text-xs text-purple-400 mb-2">Team Assessment (answer 2 of 3)</h6>
+                  <h6 className="font-bold text-xs text-purple-400 mb-2">{t('Team Assessment (answer 2 of 3)', 'Оценка команды (ответьте на 2 из 3)')}</h6>
                   <div className="mb-3">
-                    <div className="text-xs text-slate-400 mb-1">1. Risk of taking on exploration debt?</div>
+                    <div className="text-xs text-slate-400 mb-1">{t('1. Risk of taking on exploration debt?', '1. Риск принятия долга на этапе разведки?')}</div>
                     <div className="grid grid-cols-3 gap-1">
                       {[
-                        { id: 'accept', label: 'Acceptable' },
-                        { id: 'cautious', label: 'Cautious' },
-                        { id: 'reject', label: 'High risk' }
+                        { id: 'accept', label: t('Acceptable', 'Приемлемый') },
+                        { id: 'cautious', label: t('Cautious', 'Осторожный') },
+                        { id: 'reject', label: t('High risk', 'Высокий риск') }
                       ].map(opt => (
                         <button key={opt.id}
                           onClick={() => dispatchSetLoanAssessment('riskAcceptance', opt.id)}
@@ -289,12 +292,12 @@ const H1Y2Appraisal = () => {
                     </div>
                   </div>
                   <div className="mb-3">
-                    <div className="text-xs text-slate-400 mb-1">2. How will you repay?</div>
+                    <div className="text-xs text-slate-400 mb-1">{t('2. How will you repay?', '2. Как вы планируете погашать?')}</div>
                     <div className="grid grid-cols-3 gap-1">
                       {[
-                        { id: 'production', label: 'Oil revenue' },
-                        { id: 'partner', label: 'Partner' },
-                        { id: 'phased', label: 'Phased' }
+                        { id: 'production', label: t('Oil revenue', 'Доход от нефти') },
+                        { id: 'partner', label: t('Partner', 'Партнёр') },
+                        { id: 'phased', label: t('Phased', 'Поэтапно') }
                       ].map(opt => (
                         <button key={opt.id}
                           onClick={() => dispatchSetLoanAssessment('repaymentSource', opt.id)}
@@ -311,7 +314,7 @@ const H1Y2Appraisal = () => {
                     </div>
                   </div>
                   <div>
-                    <div className="text-xs text-slate-400 mb-1">3. Debt tolerance?</div>
+                    <div className="text-xs text-slate-400 mb-1">{t('3. Debt tolerance?', '3. Допустимый уровень долга?')}</div>
                     <div className="grid grid-cols-3 gap-1">
                       {[
                         { id: 'low', label: '< 30%' },
@@ -336,10 +339,10 @@ const H1Y2Appraisal = () => {
 
                 {hasRole('finance') && (
                   <div className="bg-emerald-900/20 border border-emerald-600/50 rounded-lg p-2 mb-3">
-                    <div className="text-xs font-bold text-emerald-400 mb-1">Finance Manager Insight:</div>
+                    <div className="text-xs font-bold text-emerald-400 mb-1">{t('Finance Manager Insight:', 'Мнение финансового директора:')}</div>
                     <div className="text-xs text-slate-300">
-                      Negotiated rate of {(effectiveRate * 100).toFixed(1)}% saves ${((financeDiscount * loanAmount)/1e6).toFixed(1)}M.
-                      Exploration loans are riskier — repayment depends on appraisal success.
+                      {t(`Negotiated rate of ${(effectiveRate * 100).toFixed(1)}% saves $${((financeDiscount * loanAmount)/1e6).toFixed(1)}M. Exploration loans are riskier — repayment depends on appraisal success.`,
+                         `Договорная ставка ${(effectiveRate * 100).toFixed(1)}% экономит $${((financeDiscount * loanAmount)/1e6).toFixed(1)}M. Кредиты на разведку рискованнее — погашение зависит от успеха оценки.`)}
                     </div>
                   </div>
                 )}
@@ -352,7 +355,7 @@ const H1Y2Appraisal = () => {
                     className="w-full bg-orange-600 hover:bg-orange-700 disabled:bg-slate-600 disabled:cursor-not-allowed text-white font-bold py-2.5 rounded-lg transition-all flex items-center justify-center gap-2 text-sm"
                   >
                     <DollarSign size={16} />
-                    {assessmentComplete ? 'Secure Exploration Loan' : 'Complete assessment (2 of 3)'}
+                    {assessmentComplete ? t('Secure Exploration Loan', 'Получить кредит на разведку') : t('Complete assessment (2 of 3)', 'Завершите оценку (2 из 3)')}
                   </button>
                 </RoleSection>
               </div>
@@ -361,48 +364,48 @@ const H1Y2Appraisal = () => {
               <div className="bg-slate-900/50 border border-purple-600/50 rounded-lg p-4">
                 <div className="flex items-center gap-2 mb-3">
                   <Users className="text-purple-400" size={18} />
-                  <h5 className="font-bold text-purple-400">Appraisal Partner (Farm-in)</h5>
+                  <h5 className="font-bold text-purple-400">{t('Appraisal Partner (Farm-in)', 'Партнёр по оценке (Farm-in)')}</h5>
                 </div>
-                <p className="text-xs text-slate-400 mb-3">Partner brings capital and technical expertise in exchange for a share of reserves.</p>
+                <p className="text-xs text-slate-400 mb-3">{t('Partner brings capital and technical expertise in exchange for a share of reserves.', 'Партнёр привносит капитал и техническую экспертизу в обмен на долю запасов.')}</p>
 
                 <div className="text-xs text-slate-400 space-y-1 mb-4">
                   <div className="flex justify-between">
-                    <span>Partner pays:</span>
-                    <span className="text-emerald-400 font-semibold">60% of cost (${(partnerContribution/1e6).toFixed(1)}M)</span>
+                    <span>{t('Partner pays:', 'Партнёр платит:')}</span>
+                    <span className="text-emerald-400 font-semibold">{t(`60% of cost ($${(partnerContribution/1e6).toFixed(1)}M)`, `60% стоимости ($${(partnerContribution/1e6).toFixed(1)}M)`)}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span>You pay:</span>
+                    <span>{t('You pay:', 'Вы платите:')}</span>
                     <span className="text-yellow-400 font-semibold">40% (${((totalCost - partnerContribution)/1e6).toFixed(1)}M)</span>
                   </div>
                   <div className="border-t border-slate-700 my-2"></div>
                   <div className="flex justify-between">
-                    <span>Partner reserve share:</span>
-                    <span className="text-red-400 font-semibold">25% of reserves</span>
+                    <span>{t('Partner reserve share:', 'Доля партнёра в запасах:')}</span>
+                    <span className="text-red-400 font-semibold">{t('25% of reserves', '25% запасов')}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span>Current reserves:</span>
+                    <span>{t('Current reserves:', 'Текущие запасы:')}</span>
                     <span className="font-semibold">{(projectData.reserveEstimate/1e6).toFixed(1)}M bbl</span>
                   </div>
                   <div className="flex justify-between">
-                    <span>After partner:</span>
+                    <span>{t('After partner:', 'После партнёра:')}</span>
                     <span className="text-yellow-400 font-semibold">{(projectData.reserveEstimate * 0.75/1e6).toFixed(1)}M bbl</span>
                   </div>
                   <div className="border-t border-slate-700 my-2"></div>
                   <div className="flex justify-between">
-                    <span>Probability bonus:</span>
-                    <span className="text-emerald-400 font-semibold">+5% (partner expertise)</span>
+                    <span>{t('Probability bonus:', 'Бонус вероятности:')}</span>
+                    <span className="text-emerald-400 font-semibold">{t('+5% (partner expertise)', '+5% (экспертиза партнёра)')}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span>No debt:</span>
-                    <span className="text-emerald-400 font-semibold">No interest payments</span>
+                    <span>{t('No debt:', 'Без долга:')}</span>
+                    <span className="text-emerald-400 font-semibold">{t('No interest payments', 'Без процентных платежей')}</span>
                   </div>
                 </div>
 
                 <div className="bg-purple-900/20 border border-purple-600/30 rounded-lg p-3 mb-3">
-                  <div className="text-xs font-bold text-purple-400 mb-1">Trade-off Summary</div>
+                  <div className="text-xs font-bold text-purple-400 mb-1">{t('Trade-off Summary', 'Итог компромисса')}</div>
                   <div className="text-xs text-slate-300">
-                    No debt obligations, but you permanently lose 25% of reserves.
-                    Partner's expertise increases probability of success by 5%.
+                    {t('No debt obligations, but you permanently lose 25% of reserves. Partner\'s expertise increases probability of success by 5%.',
+                       'Без долговых обязательств, но вы безвозвратно теряете 25% запасов. Экспертиза партнёра увеличивает вероятность успеха на 5%.')}
                   </div>
                 </div>
 
@@ -413,7 +416,7 @@ const H1Y2Appraisal = () => {
                   className="w-full bg-purple-600 hover:bg-purple-700 disabled:bg-slate-600 disabled:cursor-not-allowed text-white font-bold py-2.5 rounded-lg transition-all flex items-center justify-center gap-2 text-sm"
                 >
                   <Users size={16} />
-                  Invite Appraisal Partner
+                  {t('Invite Appraisal Partner', 'Пригласить партнёра по оценке')}
                 </button>
               </div>
             </div>
@@ -430,7 +433,7 @@ const H1Y2Appraisal = () => {
             title={authProps('drillAppraisalWells').title}
             className="w-full bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 disabled:from-slate-600 disabled:to-slate-700 disabled:cursor-not-allowed text-white font-bold py-4 rounded-lg transition-all"
           >
-            Execute Appraisal Program: {APPRAISAL_STRATEGIES[appraisalStrategy]?.name}
+            {t('Execute Appraisal Program:', 'Выполнить программу оценки:')} {ts(APPRAISAL_STRATEGIES[appraisalStrategy] || {}, 'name')}
           </button>
         </RoleSection>
       )}
@@ -438,7 +441,7 @@ const H1Y2Appraisal = () => {
       {/* Post-appraisal Results */}
       {projectData.appraisalComplete && (
         <div className="bg-emerald-900/20 border border-emerald-600 rounded-lg p-4 mb-4">
-          <h4 className="font-bold text-emerald-400 mb-2">Appraisal Results — Refined Reserve Estimate</h4>
+          <h4 className="font-bold text-emerald-400 mb-2">{t('Appraisal Results — Refined Reserve Estimate', 'Результаты оценки — уточнённая оценка запасов')}</h4>
           <div className="relative h-8 bg-slate-700 rounded-full overflow-hidden mb-2">
             {(() => {
               const p10 = projectData.appraisalP10 || projectData.reserveEstimate * 0.7;
@@ -458,21 +461,21 @@ const H1Y2Appraisal = () => {
           </div>
           <div className="grid grid-cols-3 gap-2 text-sm">
             <div className="text-center">
-              <div className="text-slate-400 text-xs">P10 (low)</div>
+              <div className="text-slate-400 text-xs">{t('P10 (low)', 'P10 (мин.)')}</div>
               <div className="font-bold text-yellow-400">{((projectData.appraisalP10 || projectData.reserveEstimate * 0.7)/1e6).toFixed(1)}M bbl</div>
             </div>
             <div className="text-center">
-              <div className="text-slate-400 text-xs">P50 (most likely)</div>
+              <div className="text-slate-400 text-xs">{t('P50 (most likely)', 'P50 (наиб. вероятн.)')}</div>
               <div className="font-bold text-emerald-400 text-lg">{((projectData.appraisalP50 || projectData.reserveEstimate)/1e6).toFixed(1)}M bbl</div>
             </div>
             <div className="text-center">
-              <div className="text-slate-400 text-xs">P90 (high)</div>
+              <div className="text-slate-400 text-xs">{t('P90 (high)', 'P90 (макс.)')}</div>
               <div className="font-bold text-blue-400">{((projectData.appraisalP90 || projectData.reserveEstimate * 1.3)/1e6).toFixed(1)}M bbl</div>
             </div>
           </div>
           <div className="text-xs text-slate-500 mt-2 text-center">
-            Strategy: {APPRAISAL_STRATEGIES[projectData.appraisalStrategy]?.name || "N/A"}
-            {projectData.wellTestType && " | Well Test: " + (WELL_TEST_TYPES[projectData.wellTestType]?.name || "")}
+            {t('Strategy:', 'Стратегия:')} {ts(APPRAISAL_STRATEGIES[projectData.appraisalStrategy] || {}, 'name') || "N/A"}
+            {projectData.wellTestType && (" | " + t('Well Test:', 'Испытание:') + " " + (ts(WELL_TEST_TYPES[projectData.wellTestType] || {}, 'name') || ""))}
           </div>
         </div>
       )}
@@ -485,7 +488,7 @@ const H1Y2Appraisal = () => {
           disabled={authProps('advanceWithoutGate').disabled}
           className="w-full bg-gradient-to-r from-orange-600 to-red-600 hover:from-orange-700 hover:to-red-700 text-white font-bold py-4 rounded-lg transition-all"
         >
-          Proceed to Decision Gate 3
+          {t('Proceed to Decision Gate 3', 'Перейти к FID 3')}
         </button>
       )}
     </div>

@@ -104,6 +104,7 @@ export const GameProvider = ({ children }) => {
     detailedWellMode: false,
     wellPlacementMode: null,
     wellZoneAllocation: null,
+    delays: [],
   });
 
   // Wells

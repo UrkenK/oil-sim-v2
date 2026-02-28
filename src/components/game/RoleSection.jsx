@@ -1,7 +1,9 @@
 import React from 'react';
 import { useRoleHighlight } from '../../hooks/useRoleHighlight';
+import { useTranslation } from '../../i18n/I18nProvider';
 
 const RoleBadge = ({ role, isMine, isOther }) => {
+  const { ts } = useTranslation();
   const style = isMine
     ? { backgroundColor: `${role.color}30`, color: role.color, borderColor: `${role.color}60` }
     : isOther
@@ -14,7 +16,7 @@ const RoleBadge = ({ role, isMine, isOther }) => {
       style={style}
     >
       <span>{role.icon}</span>
-      <span>{role.name}</span>
+      <span>{ts(role, 'name')}</span>
     </span>
   );
 };

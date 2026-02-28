@@ -7,6 +7,7 @@ import { WELL_CONFIG } from '../../constants/wellConfig';
 import { useGame } from '../../context/GameContext';
 import { useGameActions } from '../../hooks/useGameActions';
 import { useAuthority } from '../../hooks/useAuthority';
+import { useTranslation } from '../../i18n/I18nProvider';
 import RoleSection from '../game/RoleSection';
 
 const H2Y2Development = () => {
@@ -23,6 +24,7 @@ const H2Y2Development = () => {
   } = useGameActions();
 
   const { authProps } = useAuthority();
+  const { t, ts } = useTranslation();
 
   // Local state for zone allocation (before confirm)
   const [zoneAlloc, setZoneAlloc] = useState({ crest: 0, flank: 0, perimeter: 0, downdip: 0 });
@@ -41,22 +43,22 @@ const H2Y2Development = () => {
     if (!interp) return [];
     const hints = [];
     if (interp.fourWayDipClosure) {
-      hints.push({ zone: 'crest', text: 'Confirmed 4-way closure — best IP potential', color: '#10b981' });
+      hints.push({ zone: 'crest', text: t('Confirmed 4-way closure — best IP potential', 'Подтверждённое 4-стороннее замыкание — лучший потенциал дебита'), color: '#10b981' });
     }
     if (interp.amplitudeStrength === 'strong') {
-      hints.push({ zone: 'flank', text: 'Strong amplitude supports high productivity in Crest/Flank zones', color: '#3b82f6' });
+      hints.push({ zone: 'flank', text: t('Strong amplitude supports high productivity in Crest/Flank zones', 'Сильная амплитуда подтверждает высокую продуктивность в зонах Свод/Крыло'), color: '#3b82f6' });
     }
     if (interp.faultSealing === 'uncertain' || interp.faultSealing === 'no') {
-      hints.push({ zone: 'perimeter', text: 'Fault seal uncertain — water breakthrough risk near perimeter', color: '#f59e0b' });
+      hints.push({ zone: 'perimeter', text: t('Fault seal uncertain — water breakthrough risk near perimeter', 'Герметичность разлома неопределённа — риск прорыва воды у периметра'), color: '#f59e0b' });
     }
     if (interp.compartmentalization === 'yes') {
-      hints.push({ zone: null, text: 'Compartmentalized reservoir — spread wells for better drainage', color: '#8b5cf6' });
+      hints.push({ zone: null, text: t('Compartmentalized reservoir — spread wells for better drainage', 'Секционированный коллектор — распределите скважины для лучшего дренирования'), color: '#8b5cf6' });
     }
     if (interp.waterContactDepth && interp.waterContactDepth < 2200) {
-      hints.push({ zone: 'downdip', text: 'Shallow water contact — high water risk in downdip zone', color: '#ef4444' });
+      hints.push({ zone: 'downdip', text: t('Shallow water contact — high water risk in downdip zone', 'Неглубокий ВНК — высокий риск обводнения в зоне погружения'), color: '#ef4444' });
     }
     return hints;
-  }, [projectData.seismicInterpretation]);
+  }, [projectData.seismicInterpretation, t]);
 
   // Expected well parameters per zone
   const zoneParams = useMemo(() => {
@@ -99,16 +101,16 @@ const H2Y2Development = () => {
 
   return (
     <div className="bg-slate-800 rounded-xl p-6 border border-slate-700">
-      <h3 className="text-xl font-bold mb-4">H2 Year 2: Development Planning</h3>
+      <h3 className="text-xl font-bold mb-4">{t('H2 Year 2: Development Planning', 'Фаза 6: Планирование разработки')}</h3>
 
       {/* Step 1: Select development scenario */}
       <RoleSection roles={['finance', 'operations']}>
-        <label className="block text-sm font-semibold mb-2">Select Development Scenario</label>
+        <label className="block text-sm font-semibold mb-2">{t('Select Development Scenario', 'Выберите сценарий разработки')}</label>
         <div className="space-y-3">
           {[
-            { wells: 4, name: 'Conservative', desc: 'Lower risk, lower return' },
-            { wells: 8, name: 'Base Case', desc: 'Balanced approach' },
-            { wells: 12, name: 'Aggressive', desc: 'Maximum production' }
+            { wells: 4, name: t('Conservative', 'Консервативный'), desc: t('Lower risk, lower return', 'Ниже риск, ниже доходность') },
+            { wells: 8, name: t('Base Case', 'Базовый сценарий'), desc: t('Balanced approach', 'Сбалансированный подход') },
+            { wells: 12, name: t('Aggressive', 'Агрессивный'), desc: t('Maximum production', 'Максимальная добыча') }
           ].map(scenario => {
             const npv = calculateNPV(projectData.reserveEstimate, scenario.wells, scenario.wells * 2000);
             const cost = scenario.wells * COSTS.developmentWell + COSTS.facility;
@@ -122,10 +124,10 @@ const H2Y2Development = () => {
               >
                 <div className="flex justify-between items-start">
                   <div>
-                    <div className="font-bold">{scenario.name} - {scenario.wells} Wells</div>
+                    <div className="font-bold">{scenario.name} - {scenario.wells} {t('Wells', 'скважин')}</div>
                     <div className="text-sm text-slate-400">{scenario.desc}</div>
                     <div className="text-xs text-slate-500 mt-1">
-                      Production: ~{(scenario.wells * 2000).toLocaleString()} bpd
+                      {t('Production:', 'Добыча:')} ~{(scenario.wells * 2000).toLocaleString()} bpd
                     </div>
                   </div>
                   <div className="text-right">
@@ -146,9 +148,10 @@ const H2Y2Development = () => {
       {/* Step 2: Well placement mode (after scenario selected, before placement confirmed) */}
       {plan && !placementDone && (
         <div className="mt-6 bg-slate-900/50 rounded-lg p-5 border border-slate-700">
-          <h4 className="font-bold text-lg mb-3 text-blue-400">Well Placement Strategy</h4>
+          <h4 className="font-bold text-lg mb-3 text-blue-400">{t('Well Placement Strategy', 'Стратегия размещения скважин')}</h4>
           <p className="text-sm text-slate-400 mb-4">
-            Choose how to distribute {plan.wellCount} production wells across the reservoir.
+            {t(`Choose how to distribute ${plan.wellCount} production wells across the reservoir.`,
+               `Выберите, как распределить ${plan.wellCount} добывающих скважин по коллектору.`)}
           </p>
 
           <RoleSection roles={['engineer', 'geologist']}>
@@ -160,16 +163,16 @@ const H2Y2Development = () => {
                 title={authProps('confirmWellZones').title}
                 className="p-4 bg-slate-700 hover:bg-slate-600 disabled:bg-slate-800 rounded-lg border border-slate-600 hover:border-blue-500 transition-all text-left"
               >
-                <div className="font-bold text-blue-400 mb-1">Automatic Placement</div>
+                <div className="font-bold text-blue-400 mb-1">{t('Automatic Placement', 'Автоматическое размещение')}</div>
                 <div className="text-xs text-slate-400">
-                  Wells distributed randomly. Quick, no zone control. Standard risk profile.
+                  {t('Wells distributed randomly. Quick, no zone control. Standard risk profile.', 'Скважины распределяются случайно. Быстро, без контроля зон. Стандартный профиль риска.')}
                 </div>
               </button>
               {/* Manual header */}
               <div className="p-4 bg-emerald-900/20 rounded-lg border border-emerald-600/50 text-left">
-                <div className="font-bold text-emerald-400 mb-1">Manual Placement</div>
+                <div className="font-bold text-emerald-400 mb-1">{t('Manual Placement', 'Ручное размещение')}</div>
                 <div className="text-xs text-slate-400">
-                  Choose zone allocation below. Optimize IP, manage water risk, control costs.
+                  {t('Choose zone allocation below. Optimize IP, manage water risk, control costs.', 'Выберите распределение по зонам ниже. Оптимизируйте дебит, управляйте обводнением, контролируйте затраты.')}
                 </div>
               </div>
             </div>
@@ -200,7 +203,7 @@ const H2Y2Development = () => {
                       {count > 0 && (
                         <text x={zone.x} y={zone.y + 1.2} fill="white" fontSize="3.5" textAnchor="middle" fontWeight="bold">{count}</text>
                       )}
-                      <text x={zone.x + 6} y={zone.y + 1} fill={zone.color} fontSize="2.8" fontWeight="bold">{zone.name}</text>
+                      <text x={zone.x + 6} y={zone.y + 1} fill={zone.color} fontSize="2.8" fontWeight="bold">{ts(zone, 'name')}</text>
                     </g>
                   );
                 })}
@@ -216,7 +219,7 @@ const H2Y2Development = () => {
                 {zoneParams.map(zone => (
                   <div key={zone.id} className="p-2 rounded-lg border border-slate-700 bg-slate-800/50">
                     <div className="flex items-center justify-between mb-1">
-                      <span className="font-bold text-sm" style={{ color: zone.color }}>{zone.name}</span>
+                      <span className="font-bold text-sm" style={{ color: zone.color }}>{ts(zone, 'name')}</span>
                       <div className="flex items-center gap-1">
                         <button
                           onClick={() => adjustZone(zone.id, -1)}
@@ -231,19 +234,19 @@ const H2Y2Development = () => {
                         >+</button>
                       </div>
                     </div>
-                    <div className="text-xs text-slate-400">{zone.desc}</div>
+                    <div className="text-xs text-slate-400">{ts(zone, 'desc')}</div>
                     <div className="flex gap-3 mt-1 text-xs">
                       <span className="text-emerald-400">IP: ~{zone.expectedIP.toLocaleString()}</span>
                       <span className="text-orange-400">D: {zone.expectedDecline}%/yr</span>
                       <span className="text-blue-400">{zone.ipMultiplier}x</span>
                     </div>
                     <div className="text-xs text-slate-500 mt-0.5">
-                      Max: {zone.maxWells} wells | Cost: ${(zone.wellCost / 1e6).toFixed(1)}M each
+                      {t('Max:', 'Макс:')} {zone.maxWells} {t('wells', 'скважин')} | {t('Cost:', 'Стоимость:')} ${(zone.wellCost / 1e6).toFixed(1)}M {t('each', 'каждая')}
                     </div>
                   </div>
                 ))}
                 <div className={`text-center font-bold text-sm py-1 ${remaining > 0 ? 'text-yellow-400' : 'text-emerald-400'}`}>
-                  {remaining > 0 ? `${remaining} wells remaining` : 'All wells placed'}
+                  {remaining > 0 ? t(`${remaining} wells remaining`, `Осталось скважин: ${remaining}`) : t('All wells placed', 'Все скважины размещены')}
                 </div>
               </div>
             </div>
@@ -251,7 +254,7 @@ const H2Y2Development = () => {
             {/* Seismic hints from geologist */}
             {seismicHints.length > 0 && (
               <div className="mt-3 bg-slate-900/70 rounded-lg p-3 border border-slate-600">
-                <div className="text-xs font-bold text-purple-400 mb-1">Geologist Recommendations (based on seismic data)</div>
+                <div className="text-xs font-bold text-purple-400 mb-1">{t('Geologist Recommendations (based on seismic data)', 'Рекомендации геолога (по данным сейсмики)')}</div>
                 {seismicHints.map((hint, i) => (
                   <div key={i} className="text-xs text-slate-300 mt-1 flex items-start gap-1">
                     <span style={{ color: hint.color }}>&#9679;</span>
@@ -268,7 +271,7 @@ const H2Y2Development = () => {
               title={remaining > 0 ? `Place all ${plan.wellCount} wells first` : authProps('confirmWellZones').title}
               className="w-full mt-3 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 disabled:from-slate-700 disabled:to-slate-700 text-white font-bold py-3 rounded-lg transition-all"
             >
-              Confirm Manual Placement ({totalPlaced}/{plan.wellCount} wells)
+              {t(`Confirm Manual Placement (${totalPlaced}/${plan.wellCount} wells)`, `Подтвердить ручное размещение (${totalPlaced}/${plan.wellCount} скважин)`)}
             </button>
           </RoleSection>
         </div>
@@ -278,12 +281,12 @@ const H2Y2Development = () => {
       {plan && placementDone && (
         <div className="mt-4 bg-slate-900/50 rounded-lg p-4 border border-slate-700">
           <div className="flex items-center gap-2 mb-2">
-            <span className="font-bold text-sm text-blue-400">Well Placement:</span>
+            <span className="font-bold text-sm text-blue-400">{t('Well Placement:', 'Размещение скважин:')}</span>
             <span className="text-sm text-slate-300">
-              {projectData.wellPlacementMode === 'auto' ? 'Automatic' : 'Manual — ' +
+              {projectData.wellPlacementMode === 'auto' ? t('Automatic', 'Автоматическое') : t('Manual', 'Ручное') + ' — ' +
                 Object.entries(projectData.wellZoneAllocation || {})
                   .filter(([, n]) => n > 0)
-                  .map(([z, n]) => `${WELL_ZONES[z].name}: ${n}`)
+                  .map(([z, n]) => `${ts(WELL_ZONES[z], 'name')}: ${n}`)
                   .join(', ')
               }
             </span>
@@ -299,7 +302,7 @@ const H2Y2Development = () => {
           disabled={authProps('advanceWithoutGate').disabled}
           className="w-full bg-gradient-to-r from-orange-600 to-red-600 hover:from-orange-700 hover:to-red-700 text-white font-bold py-4 rounded-lg transition-all mt-4"
         >
-          Proceed to Decision Gate 4 - Final Investment Decision
+          {t('Proceed to Decision Gate 4 - Final Investment Decision', 'Перейти к FID 4 — Окончательное инвестиционное решение')}
         </button>
       )}
     </div>

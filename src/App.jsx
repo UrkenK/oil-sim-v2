@@ -27,6 +27,8 @@ import { useRoleHelpers } from './hooks/useRoleHelpers';
 import { useGameActions } from './hooks/useGameActions';
 import { useProductionSimulation } from './hooks/useProductionSimulation';
 import { useMultiplayer } from './hooks/useMultiplayer';
+import { I18nProvider, useTranslation } from './i18n/I18nProvider';
+import LanguageSwitcher from './components/ui/LanguageSwitcher';
 
 const OilExplorationSimulation = () => {
   const {
@@ -186,18 +188,21 @@ const OilExplorationSimulation = () => {
 
   const isMultiplayer = gameMode === 'multiplayer';
 
+  const { t } = useTranslation();
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white p-6">
       <div className="max-w-7xl mx-auto">
         {/* Header */}
-        <div className="text-center mb-6">
+        <div className="text-center mb-6 relative">
+          <div className="absolute right-0 top-0"><LanguageSwitcher /></div>
           <div className="flex items-center justify-center gap-3 mb-3">
             <Droplet size={40} className="text-blue-400" />
             <h1 className="text-4xl font-bold bg-gradient-to-r from-blue-400 to-emerald-400 bg-clip-text text-transparent">
-              Oil Exploration Simulator
+              {t('Oil Exploration Simulator', 'Симулятор нефтедобычи')}
             </h1>
           </div>
-          <p className="text-slate-300">Phase-Gated Project Management | Quarterly Decision Points</p>
+          <p className="text-slate-300">{t('Phase-Gated Project Management | Sequential Decision Points', 'Управление проектом по этапам | Последовательные решения')}</p>
         </div>
 
         {/* Setup Phase */}
@@ -238,9 +243,11 @@ const OilExplorationSimulation = () => {
 };
 
 const App = () => (
-  <GameProvider>
-    <OilExplorationSimulation />
-  </GameProvider>
+  <I18nProvider>
+    <GameProvider>
+      <OilExplorationSimulation />
+    </GameProvider>
+  </I18nProvider>
 );
 
 export default App;

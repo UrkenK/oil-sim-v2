@@ -8,6 +8,7 @@ import { useGame } from '../../context/GameContext';
 import { useRoleHelpers } from '../../hooks/useRoleHelpers';
 import { useGameActions } from '../../hooks/useGameActions';
 import { useAuthority } from '../../hooks/useAuthority';
+import { useTranslation } from '../../i18n/I18nProvider';
 import RoleSection from '../game/RoleSection';
 
 const Q2Activities = () => {
@@ -33,14 +34,15 @@ const Q2Activities = () => {
   } = useGameActions();
 
   const { authProps } = useAuthority();
+  const { t, ts } = useTranslation();
 
   return (
     <div className="bg-slate-800 rounded-xl p-6 border border-slate-700 relative">
-      <h3 className="text-xl font-bold mb-4">Q2 Activities: Seismic Acquisition & Processing</h3>
+      <h3 className="text-xl font-bold mb-4">{t('Q2 Activities: Seismic Acquisition & Processing', 'Фаза 2: Сейсморазведка и обработка')}</h3>
 
       {/* Progress indicator */}
       <div className="flex items-center justify-between mb-6 bg-slate-900/50 rounded-lg p-3">
-        {['Package', 'Acquisition', 'Raw Review', 'Processing', 'Complete'].map((label, idx) => (
+        {[t('Package', 'Пакет'), t('Acquisition', 'Съёмка'), t('Raw Review', 'Сырые данные'), t('Processing', 'Обработка'), t('Complete', 'Готово')].map((label, idx) => (
           <div key={idx} className="flex items-center">
             <div className={`w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold border-2 ${
               seismicStep > idx ? 'bg-emerald-600 border-emerald-400 text-white' :
@@ -74,9 +76,9 @@ const Q2Activities = () => {
                 }}
               />
             </div>
-            <p className="text-sm text-slate-400 mt-2">{seismicInProgress.progress}% complete</p>
+            <p className="text-sm text-slate-400 mt-2">{seismicInProgress.progress}% {t('complete', 'завершено')}</p>
             <p className="text-xs text-slate-500 mt-1">
-              {seismicInProgress.phase === 'acquisition' ? 'Field acquisition in progress...' : 'Data processing center...'}
+              {seismicInProgress.phase === 'acquisition' ? t('Field acquisition in progress...', 'Полевая съёмка...') : t('Data processing center...', 'Обработка данных...')}
             </p>
           </div>
         </div>
@@ -88,14 +90,14 @@ const Q2Activities = () => {
           {selectedSeismicPkg ? (
             <div className="bg-emerald-900/30 border border-emerald-600 rounded-lg p-4 mb-4">
               <p className="text-sm text-emerald-300 mb-2">
-                Seismic package <strong>{SEISMIC_PACKAGES[selectedSeismicPkg]?.name}</strong> was selected at FID 1.
-                Contractor: <strong>{selectedContractor ? SEISMIC_CONTRACTORS[selectedContractor]?.name : 'N/A'}</strong>
+                {t('Seismic package', 'Сейсмический пакет')} <strong>{SEISMIC_PACKAGES[selectedSeismicPkg] ? ts(SEISMIC_PACKAGES[selectedSeismicPkg], 'name') : 'N/A'}</strong> {t('was selected at FID 1.', 'выбран при FID 1.')}
+                {' '}{t('Contractor', 'Подрядчик')}: <strong>{selectedContractor && SEISMIC_CONTRACTORS[selectedContractor] ? ts(SEISMIC_CONTRACTORS[selectedContractor], 'name') : 'N/A'}</strong>
               </p>
               <button onClick={() => startSeismicAcquisition(selectedSeismicPkg)}
                 title={authProps('startSeismicAcquisition').title}
                 disabled={authProps('startSeismicAcquisition').disabled}
                 className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-4 rounded-lg text-sm">
-                Begin Seismic Acquisition
+                {t('Begin Seismic Acquisition', 'Начать сейсмическую съёмку')}
               </button>
             </div>
           ) : (
@@ -103,16 +105,15 @@ const Q2Activities = () => {
               <div className="bg-blue-900/30 border border-blue-600 rounded-lg p-4 mb-4">
                 <div className="flex items-center gap-2">
                   <FileText className="text-blue-400" />
-                  <span className="font-bold">Investment Decision: Seismic Package Selection</span>
+                  <span className="font-bold">{t('Investment Decision: Seismic Package Selection', 'Инвестиционное решение: выбор сейсмического пакета')}</span>
                 </div>
                 <p className="text-sm text-slate-300 mt-1">
-                  Better seismic data costs more but provides higher confidence in drilling decisions.
-                  This data will be presented to your team for analysis before drilling.
+                  {t('Better seismic data costs more but provides higher confidence in drilling decisions. This data will be presented to your team for analysis before drilling.', 'Более качественные сейсмические данные стоят дороже, но обеспечивают большую уверенность при принятии решений о бурении. Данные будут представлены вашей команде для анализа.')}
                 </p>
               </div>
               <div className="space-y-3">
                 <label className="block text-sm font-semibold mb-2">
-                  Select Seismic Package (Higher cost = Better data quality)
+                  {t('Select Seismic Package (Higher cost = Better data quality)', 'Выберите сейсмический пакет (выше стоимость = лучше качество данных)')}
                 </label>
                 {Object.entries(SEISMIC_PACKAGES).map(([packageId, pkg]) => {
                   const totalCost = applyGeoCost(pkg.cost + pkg.processingCost, 'seismic');
@@ -126,8 +127,8 @@ const Q2Activities = () => {
                     >
                       <div className="flex justify-between items-start mb-2">
                         <div>
-                          <div className="font-bold text-lg">{pkg.name}</div>
-                          <div className="text-xs text-slate-400">{pkg.description}</div>
+                          <div className="font-bold text-lg">{ts(pkg, 'name')}</div>
+                          <div className="text-xs text-slate-400">{ts(pkg, 'description')}</div>
                         </div>
                         <div className="text-right">
                           <div className={`text-xl font-bold ${
@@ -137,30 +138,30 @@ const Q2Activities = () => {
                           }`}>
                             ${(totalCost/1e6).toFixed(1)}M
                           </div>
-                          <div className="text-xs text-slate-400">Total cost</div>
+                          <div className="text-xs text-slate-400">{t('Total Cost', 'Общая стоимость')}</div>
                         </div>
                       </div>
                       <div className="grid grid-cols-2 gap-2 text-xs mb-2">
                         <div className="flex justify-between">
-                          <span className="text-slate-400">Structural Clarity:</span>
+                          <span className="text-slate-400">{t('Structural Clarity', 'Структурная ясность')}:</span>
                           <span className="font-semibold text-blue-300">{(pkg.interpretation.structuralClarity * 100).toFixed(0)}%</span>
                         </div>
                         <div className="flex justify-between">
-                          <span className="text-slate-400">Amplitude Confidence:</span>
+                          <span className="text-slate-400">{t('Amplitude Confidence', 'Достоверность амплитуд')}:</span>
                           <span className="font-semibold text-purple-300">{(pkg.interpretation.amplitudeConfidence * 100).toFixed(0)}%</span>
                         </div>
                         <div className="flex justify-between">
-                          <span className="text-slate-400">Fault Resolution:</span>
+                          <span className="text-slate-400">{t('Fault Resolution', 'Разрешение разломов')}:</span>
                           <span className="font-semibold text-emerald-300">{(pkg.interpretation.faultResolution * 100).toFixed(0)}%</span>
                         </div>
                         <div className="flex justify-between">
-                          <span className="text-slate-400">Depth Accuracy:</span>
+                          <span className="text-slate-400">{t('Depth Accuracy', 'Точность глубин')}:</span>
                           <span className="font-semibold text-orange-300">{(pkg.interpretation.depthAccuracy * 100).toFixed(0)}%</span>
                         </div>
                       </div>
                       <div className="text-xs text-slate-400 mt-2">
-                        <span className="font-semibold">Deliverables:</span> {pkg.dataProducts.slice(0, 3).join(', ')}
-                        {pkg.dataProducts.length > 3 && ` +${pkg.dataProducts.length - 3} more`}
+                        <span className="font-semibold">{t('Deliverables', 'Результаты')}:</span> {pkg.dataProducts.slice(0, 3).join(', ')}
+                        {pkg.dataProducts.length > 3 && ` +${pkg.dataProducts.length - 3} ${t('more', 'ещё')}`}
                       </div>
                     </button>
                   );
@@ -177,29 +178,27 @@ const Q2Activities = () => {
           <div className="bg-blue-900/30 border border-blue-600 rounded-lg p-4">
             <h4 className="font-bold mb-2 flex items-center gap-2">
               <FileText className="text-blue-400" />
-              Raw Seismic Data — Your Interpretation
+              {t('Raw Seismic Data — Your Interpretation', 'Сырые сейсмические данные — ваша интерпретация')}
             </h4>
             <p className="text-sm text-slate-300">
-              Below is the raw field data from your seismic survey. Before computer processing,
-              examine the section and record your initial observations. In real exploration,
-              geophysicists review raw data to check quality and form initial hypotheses.
+              {t('Below is the raw field data from your seismic survey. Before computer processing, examine the section and record your initial observations. In real exploration, geophysicists review raw data to check quality and form initial hypotheses.', 'Ниже представлены сырые данные вашей сейсмической съёмки. Перед компьютерной обработкой изучите разрез и запишите свои наблюдения. В реальной разведке геофизики анализируют сырые данные для проверки качества и формирования первоначальных гипотез.')}
             </p>
           </div>
 
           <RawSeismicSection data={rawSeismicData} processed={false} />
 
           <div className="bg-slate-900/50 rounded-lg p-4 border border-slate-700">
-            <h4 className="font-bold text-sm mb-3 text-purple-400">Your Observations</h4>
+            <h4 className="font-bold text-sm mb-3 text-purple-400">{t('Your Observations', 'Ваши наблюдения')}</h4>
 
             <div className="mb-4">
               <div className="text-xs text-slate-400 mb-2">
-                1. Can you identify a structural closure (anticline/dome) in the reflectors?
+                {t('1. Can you identify a structural closure (anticline/dome) in the reflectors?', '1. Можете ли вы определить структурное замыкание (антиклиналь/купол) в отражающих горизонтах?')}
               </div>
               <div className="grid grid-cols-3 gap-2">
                 {[
-                  { id: 'yes', label: 'Yes, clearly' },
-                  { id: 'maybe', label: 'Possibly' },
-                  { id: 'no', label: 'No / Unclear' }
+                  { id: 'yes', label: t('Yes, clearly', 'Да, чётко') },
+                  { id: 'maybe', label: t('Possibly', 'Возможно') },
+                  { id: 'no', label: t('No / Unclear', 'Нет / Неясно') }
                 ].map(opt => (
                   <button key={opt.id}
                     onClick={() => dispatchSetSeismicObservation('structureVisible', opt.id)}
@@ -218,13 +217,13 @@ const Q2Activities = () => {
 
             <div className="mb-4">
               <div className="text-xs text-slate-400 mb-2">
-                2. Do you see any amplitude anomalies (bright spots) in the target zone?
+                {t('2. Do you see any amplitude anomalies (bright spots) in the target zone?', '2. Видите ли вы амплитудные аномалии (яркие пятна) в целевой зоне?')}
               </div>
               <div className="grid grid-cols-3 gap-2">
                 {[
-                  { id: 'yes', label: 'Yes, bright spot' },
-                  { id: 'maybe', label: 'Possibly' },
-                  { id: 'no', label: 'No anomaly' }
+                  { id: 'yes', label: t('Yes, bright spot', 'Да, яркое пятно') },
+                  { id: 'maybe', label: t('Possibly', 'Возможно') },
+                  { id: 'no', label: t('No anomaly', 'Нет аномалии') }
                 ].map(opt => (
                   <button key={opt.id}
                     onClick={() => dispatchSetSeismicObservation('amplitudeAnomaly', opt.id)}
@@ -243,13 +242,13 @@ const Q2Activities = () => {
 
             <div className="mb-4">
               <div className="text-xs text-slate-400 mb-2">
-                3. Are there any visible discontinuities suggesting faults?
+                {t('3. Are there any visible discontinuities suggesting faults?', '3. Видны ли разрывы, указывающие на наличие разломов?')}
               </div>
               <div className="grid grid-cols-3 gap-2">
                 {[
-                  { id: 'yes', label: 'Yes, faults visible' },
-                  { id: 'maybe', label: 'Possibly' },
-                  { id: 'no', label: 'No faults seen' }
+                  { id: 'yes', label: t('Yes, faults visible', 'Да, разломы видны') },
+                  { id: 'maybe', label: t('Possibly', 'Возможно') },
+                  { id: 'no', label: t('No faults seen', 'Разломов не видно') }
                 ].map(opt => (
                   <button key={opt.id}
                     onClick={() => dispatchSetSeismicObservation('faultsVisible', opt.id)}
@@ -268,13 +267,13 @@ const Q2Activities = () => {
 
             <div className="mb-4">
               <div className="text-xs text-slate-400 mb-2">
-                4. What is your estimate for the target reservoir depth?
+                {t('4. What is your estimate for the target reservoir depth?', '4. Какова ваша оценка глубины целевого коллектора?')}
               </div>
               <div className="grid grid-cols-3 gap-2">
                 {[
-                  { id: 'shallow', label: '< 1500m' },
-                  { id: 'medium', label: '1500 - 3000m' },
-                  { id: 'deep', label: '> 3000m' }
+                  { id: 'shallow', label: t('< 1500m', '< 1500 м') },
+                  { id: 'medium', label: t('1500 - 3000m', '1500 - 3000 м') },
+                  { id: 'deep', label: t('> 3000m', '> 3000 м') }
                 ].map(opt => (
                   <button key={opt.id}
                     onClick={() => dispatchSetSeismicObservation('estimatedDepth', opt.id)}
@@ -293,13 +292,13 @@ const Q2Activities = () => {
 
             <div className="mb-4">
               <div className="text-xs text-slate-400 mb-2">
-                5. Overall, how promising does this prospect look based on the raw data?
+                {t('5. Overall, how promising does this prospect look based on the raw data?', '5. В целом, насколько перспективен этот объект по сырым данным?')}
               </div>
               <div className="grid grid-cols-3 gap-2">
                 {[
-                  { id: 'promising', label: 'Promising' },
-                  { id: 'uncertain', label: 'Uncertain' },
-                  { id: 'poor', label: 'Poor' }
+                  { id: 'promising', label: t('Promising', 'Перспективно') },
+                  { id: 'uncertain', label: t('Uncertain', 'Неопределённо') },
+                  { id: 'poor', label: t('Poor', 'Неблагоприятно') }
                 ].map(opt => (
                   <button key={opt.id}
                     onClick={() => dispatchSetSeismicObservation('overallAssessment', opt.id)}
@@ -318,11 +317,9 @@ const Q2Activities = () => {
 
             {hasRole('geologist') && (
               <div className="bg-emerald-900/20 border border-emerald-600/50 rounded-lg p-3 mb-3">
-                <div className="text-xs font-bold text-emerald-400 mb-1">Geologist Tip:</div>
+                <div className="text-xs font-bold text-emerald-400 mb-1">{t('Geologist Tip:', 'Совет геолога:')}</div>
                 <div className="text-xs text-slate-300">
-                  Look at the continuity of reflectors around the center of the section. A structural high
-                  could indicate an anticline trap. Also check for amplitude brightening at the reservoir level
-                  compared to the flanks — this may suggest hydrocarbon presence.
+                  {t('Look at the continuity of reflectors around the center of the section. A structural high could indicate an anticline trap. Also check for amplitude brightening at the reservoir level compared to the flanks — this may suggest hydrocarbon presence.', 'Обратите внимание на непрерывность отражающих горизонтов в центре разреза. Структурное поднятие может указывать на антиклинальную ловушку. Также проверьте усиление амплитуд на уровне коллектора по сравнению с крыльями — это может свидетельствовать о наличии углеводородов.')}
                 </div>
               </div>
             )}
@@ -334,7 +331,7 @@ const Q2Activities = () => {
             title={authProps('setSeismicObservation').title}
             className="w-full bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 disabled:from-slate-600 disabled:to-slate-700 disabled:cursor-not-allowed text-white font-bold py-3 rounded-lg transition-all"
           >
-            Submit Observations & Proceed to Data Processing
+            {t('Submit Observations & Proceed to Data Processing', 'Подтвердить наблюдения и перейти к обработке данных')}
           </button>
         </RoleSection>
       )}
@@ -345,22 +342,21 @@ const Q2Activities = () => {
           <div className="bg-indigo-900/30 border border-indigo-600 rounded-lg p-4">
             <h4 className="font-bold mb-2 flex items-center gap-2">
               <Zap className="text-indigo-400" />
-              Select Data Processing Workflow
+              {t('Select Data Processing Workflow', 'Выберите способ обработки')}
             </h4>
             <p className="text-sm text-slate-300">
-              Raw seismic data needs computer processing to produce interpretable images.
-              More advanced processing takes longer but produces clearer results.
+              {t('Raw seismic data needs computer processing to produce interpretable images. More advanced processing takes longer but produces clearer results.', 'Сырые сейсмические данные требуют компьютерной обработки для получения интерпретируемых изображений. Более продвинутая обработка занимает больше времени, но даёт более чёткие результаты.')}
             </p>
           </div>
 
           <div className="bg-slate-900/50 rounded p-3 border border-slate-700">
-            <div className="text-xs font-bold text-slate-400 mb-2">Your Observations Summary:</div>
+            <div className="text-xs font-bold text-slate-400 mb-2">{t('Your Observations Summary:', 'Сводка ваших наблюдений:')}</div>
             <div className="grid grid-cols-2 gap-2 text-xs">
-              <div>Structure visible: <span className="text-blue-300 capitalize">{seismicObservations.structureVisible || '—'}</span></div>
-              <div>Amplitude anomaly: <span className="text-blue-300 capitalize">{seismicObservations.amplitudeAnomaly || '—'}</span></div>
-              <div>Faults visible: <span className="text-blue-300 capitalize">{seismicObservations.faultsVisible || '—'}</span></div>
-              <div>Est. depth: <span className="text-blue-300 capitalize">{seismicObservations.estimatedDepth || '—'}</span></div>
-              <div className="col-span-2">Overall: <span className="text-blue-300 capitalize">{seismicObservations.overallAssessment || '—'}</span></div>
+              <div>{t('Structure visible', 'Структура видна')}: <span className="text-blue-300 capitalize">{seismicObservations.structureVisible || '—'}</span></div>
+              <div>{t('Amplitude anomaly', 'Амплитудная аномалия')}: <span className="text-blue-300 capitalize">{seismicObservations.amplitudeAnomaly || '—'}</span></div>
+              <div>{t('Faults visible', 'Разломы видны')}: <span className="text-blue-300 capitalize">{seismicObservations.faultsVisible || '—'}</span></div>
+              <div>{t('Est. depth', 'Оц. глубина')}: <span className="text-blue-300 capitalize">{seismicObservations.estimatedDepth || '—'}</span></div>
+              <div className="col-span-2">{t('Overall', 'В целом')}: <span className="text-blue-300 capitalize">{seismicObservations.overallAssessment || '—'}</span></div>
             </div>
           </div>
 
@@ -374,14 +370,14 @@ const Q2Activities = () => {
               >
                 <div className="flex justify-between items-start mb-2">
                   <div>
-                    <div className="font-bold text-lg">{wf.name}</div>
-                    <div className="text-xs text-slate-400">{wf.description}</div>
+                    <div className="font-bold text-lg">{ts(wf, 'name')}</div>
+                    <div className="text-xs text-slate-400">{ts(wf, 'description')}</div>
                   </div>
                   <div className="text-right">
                     <div className="text-sm font-bold text-orange-400">${(applyGeoCost(wf.cost || 0, 'seismic')/1e6).toFixed(1)}M</div>
-                    <div className="text-xs text-indigo-400">{wf.timeCost}</div>
+                    <div className="text-xs text-indigo-400">{ts(wf, 'timeCost')}</div>
                     <div className="text-xs text-slate-400">
-                      {wf.qualityMultiplier > 1 ? `+${((wf.qualityMultiplier - 1) * 100).toFixed(0)}% confidence` : 'Baseline'}
+                      {wf.qualityMultiplier > 1 ? `+${((wf.qualityMultiplier - 1) * 100).toFixed(0)}% ${t('confidence', 'достоверность')}` : t('Baseline', 'Базовый')}
                     </div>
                   </div>
                 </div>
@@ -397,56 +393,55 @@ const Q2Activities = () => {
           <div className="bg-emerald-900/30 border border-emerald-600 rounded-lg p-4">
             <h4 className="font-bold mb-2 flex items-center gap-2">
               <CheckCircle className="text-emerald-400" />
-              Seismic Processing Complete
+              {t('Seismic Processing Complete', 'Обработка сейсмики завершена')}
             </h4>
             <p className="text-sm text-slate-300">
-              Data processing is finished. Compare the processed section below with the raw data you reviewed earlier.
-              The full interpretation report will be presented in Q3 for your detailed analysis.
+              {t('Data processing is finished. Compare the processed section below with the raw data you reviewed earlier. The full interpretation report will be presented in Q3 for your detailed analysis.', 'Обработка данных завершена. Сравните обработанный разрез ниже с сырыми данными, которые вы просматривали ранее. Полный отчёт интерпретации будет представлен в фазе 3 для детального анализа.')}
             </p>
           </div>
 
           <RawSeismicSection data={rawSeismicData} processed={true} />
 
           <div className="bg-slate-900/50 rounded p-4 border border-slate-700">
-            <div className="text-xs font-bold text-purple-400 mb-2">How did your observations compare?</div>
+            <div className="text-xs font-bold text-purple-400 mb-2">{t('How did your observations compare?', 'Сравнение ваших наблюдений')}</div>
             <div className="grid grid-cols-1 gap-2 text-xs">
               <div className="flex justify-between">
-                <span className="text-slate-400">Structure visible:</span>
+                <span className="text-slate-400">{t('Structure visible', 'Структура видна')}:</span>
                 <span>
                   <span className="text-blue-300 capitalize">{seismicObservations.structureVisible}</span>
                   <span className="text-slate-500 mx-2">|</span>
                   <span className="text-emerald-300">
-                    Actual: {projectData.seismicInterpretation?.closureIdentified ? 'Closure found' : 'No clear closure'}
+                    {t('Actual', 'Факт')}: {projectData.seismicInterpretation?.closureIdentified ? t('Closure found', 'Замыкание найдено') : t('No clear closure', 'Замыкание не выявлено')}
                   </span>
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-400">Amplitude anomaly:</span>
+                <span className="text-slate-400">{t('Amplitude anomaly', 'Амплитудная аномалия')}:</span>
                 <span>
                   <span className="text-blue-300 capitalize">{seismicObservations.amplitudeAnomaly}</span>
                   <span className="text-slate-500 mx-2">|</span>
                   <span className="text-emerald-300">
-                    Actual: {projectData.seismicInterpretation?.amplitudeAnomaly ? `Detected (${projectData.seismicInterpretation.amplitudeStrength})` : 'None'}
+                    {t('Actual', 'Факт')}: {projectData.seismicInterpretation?.amplitudeAnomaly ? `${t('Detected', 'Обнаружена')} (${projectData.seismicInterpretation.amplitudeStrength})` : t('None', 'Нет')}
                   </span>
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-400">Faults:</span>
+                <span className="text-slate-400">{t('Faults', 'Разломы')}:</span>
                 <span>
                   <span className="text-blue-300 capitalize">{seismicObservations.faultsVisible}</span>
                   <span className="text-slate-500 mx-2">|</span>
                   <span className="text-emerald-300">
-                    Actual: {projectData.seismicInterpretation?.faultsIdentified > 0 ? `${projectData.seismicInterpretation.faultsIdentified} identified` : 'None'}
+                    {t('Actual', 'Факт')}: {projectData.seismicInterpretation?.faultsIdentified > 0 ? `${projectData.seismicInterpretation.faultsIdentified} ${t('identified', 'выявлено')}` : t('None', 'Нет')}
                   </span>
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-400">Depth estimate:</span>
+                <span className="text-slate-400">{t('Depth estimate', 'Оценка глубины')}:</span>
                 <span>
                   <span className="text-blue-300 capitalize">{seismicObservations.estimatedDepth}</span>
                   <span className="text-slate-500 mx-2">|</span>
                   <span className="text-emerald-300">
-                    Actual: {projectData.seismicInterpretation?.reservoirDepth}m
+                    {t('Actual', 'Факт')}: {projectData.seismicInterpretation?.reservoirDepth}{t('m', ' м')}
                   </span>
                 </span>
               </div>
@@ -459,7 +454,7 @@ const Q2Activities = () => {
             title={authProps('advanceWithoutGate').title}
             className="w-full bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 disabled:from-slate-600 disabled:to-slate-700 disabled:cursor-not-allowed text-white font-bold py-3 rounded-lg transition-all"
           >
-            Complete Q2 → Advance to Q3 (Full Interpretation Report)
+            {t('Complete Q2 → Advance to Q3 (Full Interpretation Report)', 'Завершить фазу 2 → Перейти к фазе 3 (Полный отчёт интерпретации)')}
           </button>
         </div>
       )}

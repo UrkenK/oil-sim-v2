@@ -1,7 +1,9 @@
 export const GEOLOGICAL_CHARACTERISTICS = {
   proven_basin: {
     name: 'Proven Basin',
+    nameRu: 'Зрелый бассейн',
     description: 'Mature area with established production (e.g., Permian Basin, North Sea)',
+    descriptionRu: 'Освоенный район с действующей добычей (напр. Пермский бассейн, Северное море)',
     probability: 0.40,
     leaseCostMultiplier: 1.5,
     seismicCostMultiplier: 1.0,
@@ -24,7 +26,9 @@ export const GEOLOGICAL_CHARACTERISTICS = {
 
   frontier_basin: {
     name: 'Frontier Basin',
+    nameRu: 'Фронтирный бассейн',
     description: 'Underexplored region with theoretical potential (e.g., East Africa, Guyana)',
+    descriptionRu: 'Малоизученный регион с теоретическим потенциалом (напр. Восточная Африка, Гайана)',
     probability: 0.15,
     leaseCostMultiplier: 0.3,
     seismicCostMultiplier: 1.5,
@@ -47,7 +51,9 @@ export const GEOLOGICAL_CHARACTERISTICS = {
 
   deepwater: {
     name: 'Deepwater',
+    nameRu: 'Глубоководный шельф',
     description: 'Offshore exploration >500m depth (e.g., Gulf of Mexico, Brazil pre-salt)',
+    descriptionRu: 'Морская разведка на глубине >500 м (напр. Мексиканский залив, подсолевые отложения Бразилии)',
     probability: 0.20,
     leaseCostMultiplier: 2.0,
     seismicCostMultiplier: 3.0,
@@ -70,7 +76,9 @@ export const GEOLOGICAL_CHARACTERISTICS = {
 
   unconventional: {
     name: 'Unconventional',
+    nameRu: 'ТРИЗ / Нетрадиционная нефть',
     description: 'Shale oil, tight oil, or heavy oil (e.g., Bakken, Oil Sands)',
+    descriptionRu: 'Сланцевая нефть, плотные коллекторы или тяжёлая нефть (Баккен, Нефтяные пески)',
     probability: 0.10,
     leaseCostMultiplier: 0.8,
     seismicCostMultiplier: 1.2,
@@ -93,38 +101,46 @@ export const GEOLOGICAL_CHARACTERISTICS = {
 };
 
 export const DRILL_SITES = {
-  A: { x: 50, y: 35, label: 'Site A — Crest of Anticline', desc: 'Top of the structure. Best trap position, highest probability.', probMod: 0.08, risk: 'Low', color: '#10b981' },
-  B: { x: 35, y: 50, label: 'Site B — Western Flank', desc: 'Good structural position but near a fault. Moderate risk.', probMod: 0.02, risk: 'Medium', color: '#f59e0b' },
-  C: { x: 65, y: 55, label: 'Site C — Eastern Flank', desc: 'Amplitude anomaly detected. Promising but uncertain seal.', probMod: 0.0, risk: 'Medium-High', color: '#f97316' },
-  D: { x: 50, y: 70, label: 'Site D — Downdip Position', desc: 'Below the main closure. Low probability but possible stratigraphic trap.', probMod: -0.08, risk: 'High', color: '#ef4444' },
+  A: { x: 50, y: 35, label: 'Site A — Crest of Anticline', labelRu: 'Участок A — Свод антиклинали', desc: 'Top of the structure. Best trap position, highest probability.', descRu: 'Вершина структуры. Лучшая позиция ловушки, наибольшая вероятность.', probMod: 0.08, risk: 'Low', color: '#10b981' },
+  B: { x: 35, y: 50, label: 'Site B — Western Flank', labelRu: 'Участок B — Западное крыло', desc: 'Good structural position but near a fault. Moderate risk.', descRu: 'Хорошая структурная позиция, но вблизи разлома. Умеренный риск.', probMod: 0.02, risk: 'Medium', color: '#f59e0b' },
+  C: { x: 65, y: 55, label: 'Site C — Eastern Flank', labelRu: 'Участок C — Восточное крыло', desc: 'Amplitude anomaly detected. Promising but uncertain seal.', descRu: 'Обнаружена амплитудная аномалия. Перспективно, но неясность покрышки.', probMod: 0.0, risk: 'Medium-High', color: '#f97316' },
+  D: { x: 50, y: 70, label: 'Site D — Downdip Position', labelRu: 'Участок D — Погружённая позиция', desc: 'Below the main closure. Low probability but possible stratigraphic trap.', descRu: 'Ниже основного замыкания. Низкая вероятность, но возможная стратиграфическая ловушка.', probMod: -0.08, risk: 'High', color: '#ef4444' },
 };
 
 export const WELL_ZONES = {
   crest: {
-    id: 'crest', name: 'Crest', x: 50, y: 33,
+    id: 'crest', name: 'Crest', nameRu: 'Свод', x: 50, y: 33,
     label: 'Reservoir Crest',
+    labelRu: 'Свод коллектора',
     desc: 'Top of anticline. Best structural position, lowest water risk.',
+    descRu: 'Вершина антиклинали. Лучшая структурная позиция, минимальный риск обводнения.',
     ipMultiplier: 1.2, declineMultiplier: 0.85, waterCutMultiplier: 0.7,
     costMultiplier: 1.0, color: '#10b981', risk: 'Low', maxWells: 4,
   },
   flank: {
-    id: 'flank', name: 'Flank', x: 35, y: 50,
+    id: 'flank', name: 'Flank', nameRu: 'Крыло', x: 35, y: 50,
     label: 'Structure Flank',
+    labelRu: 'Крыло структуры',
     desc: 'Good reservoir quality. Balanced risk and reward.',
+    descRu: 'Хорошее качество коллектора. Сбалансированный риск и доходность.',
     ipMultiplier: 1.0, declineMultiplier: 1.0, waterCutMultiplier: 1.0,
     costMultiplier: 1.0, color: '#3b82f6', risk: 'Medium', maxWells: 5,
   },
   perimeter: {
-    id: 'perimeter', name: 'Perimeter', x: 65, y: 55,
+    id: 'perimeter', name: 'Perimeter', nameRu: 'Периметр', x: 65, y: 55,
     label: 'Reservoir Edge',
+    labelRu: 'Край коллектора',
     desc: 'Near water contact. Higher water cut risk, cheaper drilling.',
+    descRu: 'Вблизи водонефтяного контакта. Повышенный риск обводнения, дешевле бурение.',
     ipMultiplier: 0.85, declineMultiplier: 1.1, waterCutMultiplier: 1.4,
     costMultiplier: 0.9, color: '#f59e0b', risk: 'Medium-High', maxWells: 5,
   },
   downdip: {
-    id: 'downdip', name: 'Downdip', x: 50, y: 72,
+    id: 'downdip', name: 'Downdip', nameRu: 'Погружение', x: 50, y: 72,
     label: 'Below Closure',
+    labelRu: 'Ниже замыкания',
     desc: 'Below main closure. Low IP, fast water, but cheapest wells.',
+    descRu: 'Ниже основного замыкания. Низкий дебит, быстрое обводнение, но самые дешёвые скважины.',
     ipMultiplier: 0.7, declineMultiplier: 1.2, waterCutMultiplier: 1.8,
     costMultiplier: 0.8, color: '#ef4444', risk: 'High', maxWells: 4,
   },

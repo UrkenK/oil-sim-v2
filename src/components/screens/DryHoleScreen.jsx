@@ -5,6 +5,7 @@ import { COSTS } from '../../constants/economics';
 import { useGame } from '../../context/GameContext';
 import { useGameActions } from '../../hooks/useGameActions';
 import { useAuthority } from '../../hooks/useAuthority';
+import { useTranslation } from '../../i18n/I18nProvider';
 import RoleSection from '../game/RoleSection';
 
 const DryHoleScreen = () => {
@@ -17,6 +18,7 @@ const DryHoleScreen = () => {
     farmOut, abandonProject,
   } = useGameActions();
   const { authProps } = useAuthority();
+  const { t, ts } = useTranslation();
 
   return (
     <div className="bg-slate-800 rounded-xl p-8 border-4 border-orange-500 relative">
@@ -35,32 +37,34 @@ const DryHoleScreen = () => {
                 style={{ width: `${drillingInProgress.progress}%`, background: drillingInProgress.progress < 100 ? '#3b82f6' : '#22c55e' }}
               />
             </div>
-            <p className="text-sm text-slate-400 mt-2">{drillingInProgress.progress}% complete</p>
+            <p className="text-sm text-slate-400 mt-2">{drillingInProgress.progress}% {t('complete', 'завершено')}</p>
           </div>
         </div>
       )}
 
       <div className="text-center mb-8">
         <AlertTriangle size={64} className="text-orange-400 mx-auto mb-4" />
-        <h2 className="text-3xl font-bold mb-2">Dry Hole - Well Unsuccessful</h2>
+        <h2 className="text-3xl font-bold mb-2">{t('Dry Hole - Well Unsuccessful', 'Сухая скважина — безуспешная')}</h2>
         <p className="text-slate-300 mb-4">
-          Exploration well was dry. No commercial hydrocarbons at this location.
-          But the project doesn't have to end here — in real exploration, companies have options.
+          {t(
+            "Exploration well was dry. No commercial hydrocarbons at this location. But the project doesn't have to end here — in real exploration, companies have options.",
+            'Разведочная скважина не обнаружила промышленных запасов нефти. Но проект не обязательно заканчивается — в реальной разведке у компаний есть варианты.'
+          )}
         </p>
 
         <div className="bg-slate-900/50 rounded-lg p-4 mb-6 inline-block">
           <div className="grid grid-cols-3 gap-6 text-sm">
             <div>
-              <div className="text-slate-400">Budget Remaining</div>
+              <div className="text-slate-400">{t('Budget Remaining', 'Остаток бюджета')}</div>
               <div className="text-2xl font-bold text-emerald-400">${(budget/1e6).toFixed(1)}M</div>
             </div>
             <div>
-              <div className="text-slate-400">Total Spent</div>
+              <div className="text-slate-400">{t('Total Spent', 'Общие расходы')}</div>
               <div className="text-2xl font-bold text-red-400">${(totalSpent/1e6).toFixed(1)}M</div>
             </div>
             <div>
-              <div className="text-slate-400">Wells Drilled</div>
-              <div className="text-2xl font-bold">{wells.exploration} ({wells.dry} dry)</div>
+              <div className="text-slate-400">{t('Wells Drilled', 'Пробурено скважин')}</div>
+              <div className="text-2xl font-bold">{wells.exploration} ({wells.dry} {t('dry', 'пустых')})</div>
             </div>
           </div>
         </div>
@@ -68,7 +72,7 @@ const DryHoleScreen = () => {
       {/* Drilling History Log */}
       {dryHoleHistory.length > 0 && (
         <div className="mb-6 bg-slate-900/50 rounded-lg p-4">
-          <h4 className="text-sm font-bold text-slate-300 mb-3">Drilling History</h4>
+          <h4 className="text-sm font-bold text-slate-300 mb-3">{t('Drilling History', 'История бурения')}</h4>
           <div className="space-y-2">
             {dryHoleHistory.map((h, i) => (
               <div key={i} className={`flex items-center justify-between text-xs p-2 rounded ${h.success ? 'bg-emerald-900/30 border border-emerald-700' : 'bg-red-900/30 border border-red-700'}`}>
@@ -86,38 +90,44 @@ const DryHoleScreen = () => {
         </div>
       )}
 
-      <h3 className="text-xl font-bold mb-4 text-center">Choose Your Strategy</h3>
+      <h3 className="text-xl font-bold mb-4 text-center">{t('Choose Your Strategy', 'Выберите стратегию')}</h3>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
         {/* Option 1: Drill another well */}
         <RoleSection roles="engineer" className="bg-slate-700/50 rounded-lg p-6 border-2 border-slate-600 hover:border-blue-500 transition-all">
           <div className="flex items-center gap-3 mb-3">
             <RefreshCw className="text-blue-400" size={28} />
-            <h4 className="text-lg font-bold text-blue-400">Drill Another Well</h4>
+            <h4 className="text-lg font-bold text-blue-400">{t('Drill Another Well', 'Бурить ещё одну скважину')}</h4>
           </div>
           <p className="text-sm text-slate-300 mb-3">
-            Try a different location on the same lease. Seismic data suggests other potential targets.
+            {t(
+              'Try a different location on the same lease. Seismic data suggests other potential targets.',
+              'Попробовать другое место на том же участке. Сейсмические данные указывают на другие потенциальные цели.'
+            )}
           </p>
           <div className="text-xs text-slate-400 space-y-1 mb-4">
             <div className="flex justify-between">
-              <span>Cost:</span>
+              <span>{t('Cost:', 'Стоимость:')}</span>
               <span className="text-orange-400 font-semibold">
                 ~${(applyGeoCost(COSTS.explorationWell, 'explorationWell')/1e6).toFixed(1)}M
               </span>
             </div>
             <div className="flex justify-between">
-              <span>Success probability:</span>
-              <span className="text-yellow-400 font-semibold">Reduced (prior miss)</span>
+              <span>{t('Success probability:', 'Вероятность успеха:')}</span>
+              <span className="text-yellow-400 font-semibold">{t('Reduced (prior miss)', 'Снижена (предыдущий промах)')}</span>
             </div>
             <div className="flex justify-between">
-              <span>Risk:</span>
-              <span className="text-red-400">High — same geological area</span>
+              <span>{t('Risk:', 'Риск:')}</span>
+              <span className="text-red-400">{t('High — same geological area', 'Высокий — та же геологическая область')}</span>
             </div>
           </div>
           {budget < applyGeoCost(COSTS.explorationWell, 'explorationWell') && (
             <div className="bg-red-900/30 border border-red-700 rounded-lg p-2 mb-3 text-xs text-red-300 flex items-center gap-2">
               <AlertTriangle size={14} />
-              <span>Insufficient budget. Need ${(applyGeoCost(COSTS.explorationWell, 'explorationWell')/1e6).toFixed(1)}M but only ${(budget/1e6).toFixed(1)}M available.</span>
+              <span>{t(
+                `Insufficient budget. Need $${(applyGeoCost(COSTS.explorationWell, 'explorationWell')/1e6).toFixed(1)}M but only $${(budget/1e6).toFixed(1)}M available.`,
+                `Недостаточно средств. Нужно $${(applyGeoCost(COSTS.explorationWell, 'explorationWell')/1e6).toFixed(1)}M, доступно только $${(budget/1e6).toFixed(1)}M.`
+              )}</span>
             </div>
           )}
           <button
@@ -126,36 +136,39 @@ const DryHoleScreen = () => {
             title={authProps('drillAnotherWell').title}
             className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-slate-600 disabled:cursor-not-allowed text-white font-bold py-3 rounded-lg transition-all"
           >
-            {budget < applyGeoCost(COSTS.explorationWell, 'explorationWell') ? 'Insufficient Budget' : 'Drill New Target'}
+            {budget < applyGeoCost(COSTS.explorationWell, 'explorationWell') ? t('Insufficient Budget', 'Недостаточно средств') : t('Drill New Target', 'Бурить новую цель')}
           </button>
         </RoleSection>
         {/* Option 2: Farm-out */}
         <RoleSection roles="finance" className="bg-slate-700/50 rounded-lg p-6 border-2 border-slate-600 hover:border-purple-500 transition-all">
           <div className="flex items-center gap-3 mb-3">
             <Users className="text-purple-400" size={28} />
-            <h4 className="text-lg font-bold text-purple-400">Farm-Out (Joint Venture)</h4>
+            <h4 className="text-lg font-bold text-purple-400">{t('Farm-Out (Joint Venture)', 'Фарм-аут (совместное предприятие)')}</h4>
           </div>
           <p className="text-sm text-slate-300 mb-3">
-            Bring in a partner to share risk and costs. They pay 50% of drilling but take 40% of any discovery.
+            {t(
+              'Bring in a partner to share risk and costs. They pay 50% of drilling but take 40% of any discovery.',
+              'Привлечь партнёра для разделения рисков и затрат. Партнёр оплачивает 50% бурения, но получает 40% от открытия.'
+            )}
           </p>
           <div className="text-xs text-slate-400 space-y-1 mb-4">
             <div className="flex justify-between">
-              <span>Your cost:</span>
+              <span>{t('Your cost:', 'Ваша стоимость:')}</span>
               <span className="text-emerald-400 font-semibold">
                 ~${(applyGeoCost(COSTS.explorationWell, 'explorationWell') * 0.5 /1e6).toFixed(1)}M
               </span>
             </div>
             <div className="flex justify-between">
-              <span>Partner brings:</span>
-              <span className="text-emerald-400 font-semibold">+${(budget * 0.5/1e6).toFixed(1)}M budget</span>
+              <span>{t('Partner brings:', 'Партнёр вносит:')}</span>
+              <span className="text-emerald-400 font-semibold">+${(budget * 0.5/1e6).toFixed(1)}M {t('budget', 'бюджета')}</span>
             </div>
             <div className="flex justify-between">
-              <span>Trade-off:</span>
-              <span className="text-yellow-400">Only 60% of reserves if found</span>
+              <span>{t('Trade-off:', 'Компромисс:')}</span>
+              <span className="text-yellow-400">{t('Only 60% of reserves if found', 'Только 60% запасов при открытии')}</span>
             </div>
             <div className="flex justify-between">
-              <span>Bonus:</span>
-              <span className="text-emerald-400">+8% probability (partner expertise)</span>
+              <span>{t('Bonus:', 'Бонус:')}</span>
+              <span className="text-emerald-400">{t('+8% probability (partner expertise)', '+8% вероятность (экспертиза партнёра)')}</span>
             </div>
           </div>
           <button
@@ -164,7 +177,7 @@ const DryHoleScreen = () => {
             title={authProps('farmOut').title}
             className="w-full bg-purple-600 hover:bg-purple-700 disabled:bg-slate-600 disabled:cursor-not-allowed text-white font-bold py-3 rounded-lg transition-all"
           >
-            Find a Partner
+            {t('Find a Partner', 'Найти партнёра')}
           </button>
         </RoleSection>
 
@@ -172,10 +185,13 @@ const DryHoleScreen = () => {
         <RoleSection roles="geologist" className="bg-slate-700/50 rounded-lg p-6 border-2 border-slate-600 hover:border-emerald-500 transition-all md:col-span-2">
           <div className="flex items-center gap-3 mb-3">
             <MapPin className="text-emerald-400" size={28} />
-            <h4 className="text-lg font-bold text-emerald-400">Relocate to New Area</h4>
+            <h4 className="text-lg font-bold text-emerald-400">{t('Relocate to New Area', 'Переехать на новый участок')}</h4>
           </div>
           <p className="text-sm text-slate-300 mb-4">
-            Abandon current lease and move to a different geological area. Requires new lease and fast-track seismic.
+            {t(
+              'Abandon current lease and move to a different geological area. Requires new lease and fast-track seismic.',
+              'Отказаться от текущего участка и перейти в другую геологическую область. Требуется новая лицензия и ускоренная сейсморазведка.'
+            )}
           </p>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             {Object.entries(GEOLOGICAL_CHARACTERISTICS)
@@ -192,7 +208,7 @@ const DryHoleScreen = () => {
                       title={authProps('relocateExploration').title}
                       className="w-full p-3 rounded-lg border border-slate-500 hover:border-emerald-400 disabled:opacity-50 disabled:cursor-not-allowed transition-all text-left bg-slate-800"
                     >
-                      <div className="font-bold text-sm mb-1">{geo.name}</div>
+                      <div className="font-bold text-sm mb-1">{ts(geo, 'name')}</div>
                       <div className="text-xs text-slate-400 mb-2">
                         P(success): {(geo.probability * 100).toFixed(0)}%
                       </div>
@@ -200,7 +216,7 @@ const DryHoleScreen = () => {
                         ~${(cost/1e6).toFixed(1)}M
                       </div>
                       {!canAfford && (
-                        <div className="text-xs text-red-400 mt-1 font-bold">Can't afford</div>
+                        <div className="text-xs text-red-400 mt-1 font-bold">{t("Can't afford", 'Не хватает средств')}</div>
                       )}
                     </button>
                   </div>
@@ -218,7 +234,7 @@ const DryHoleScreen = () => {
           title={authProps('abandonProject').title}
           className="text-slate-400 hover:text-red-400 text-sm underline transition-all disabled:opacity-50"
         >
-          Abandon Project Entirely (cut losses)
+          {t('Abandon Project Entirely (cut losses)', 'Полностью прекратить проект (зафиксировать убытки)')}
         </button>
       </div>
     </div>

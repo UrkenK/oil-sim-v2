@@ -5,6 +5,7 @@ import { useGame } from '../../context/GameContext';
 import { useRoleHelpers } from '../../hooks/useRoleHelpers';
 import { useGameActions } from '../../hooks/useGameActions';
 import { useAuthority } from '../../hooks/useAuthority';
+import { useTranslation } from '../../i18n/I18nProvider';
 import RoleSection from '../game/RoleSection';
 
 const H1Y3Construction = () => {
@@ -30,6 +31,7 @@ const H1Y3Construction = () => {
   } = useGameActions();
 
   const { authProps } = useAuthority();
+  const { t, ts } = useTranslation();
 
   const plan = projectData.developmentPlan;
   let wellCost = plan.wellCount * COSTS.developmentWell;
@@ -60,18 +62,18 @@ const H1Y3Construction = () => {
 
   return (
     <div className="bg-slate-800 rounded-xl p-6 border border-slate-700">
-      <h3 className="text-xl font-bold mb-4">H1 Year 3: Field Construction</h3>
+      <h3 className="text-xl font-bold mb-4">{t('H1 Year 3: Field Construction', 'Фаза 7: Строительство')}</h3>
 
       {/* Development Plan Summary */}
       <div className="bg-blue-900/30 border border-blue-600 rounded-lg p-4 mb-4">
-        <h4 className="font-bold mb-2">Development Plan Sanctioned</h4>
+        <h4 className="font-bold mb-2">{t('Development Plan Sanctioned', 'План разработки утверждён')}</h4>
         <div className="grid grid-cols-2 gap-3 text-sm">
           <div>
-            <span className="text-slate-400">Production Wells:</span>
+            <span className="text-slate-400">{t('Production Wells:', 'Добывающие скважины:')}</span>
             <div className="font-bold">{plan.wellCount}</div>
           </div>
           <div>
-            <span className="text-slate-400">Target Production:</span>
+            <span className="text-slate-400">{t('Target Production:', 'Целевая добыча:')}</span>
             <div className="font-bold">{plan.estimatedProduction.toLocaleString()} bpd</div>
           </div>
         </div>
@@ -84,16 +86,16 @@ const H1Y3Construction = () => {
         const financing = FID_OPTIONS.financingStructure.options[fidSelections.financingStructure];
         return (
           <div className="bg-purple-900/20 border border-purple-600/50 rounded-lg p-4 mb-4">
-            <h4 className="font-bold text-purple-400 mb-3 text-sm">FID Decisions (Gate 4)</h4>
+            <h4 className="font-bold text-purple-400 mb-3 text-sm">{t('FID Decisions (Gate 4)', 'Решения FID (FID 4)')}</h4>
             <div className="grid grid-cols-3 gap-3 text-xs">
               <div className="bg-slate-900/50 rounded-lg p-2">
-                <div className="text-slate-500 mb-1">Concept</div>
-                <div className="font-bold text-slate-200">{concept.name}</div>
+                <div className="text-slate-500 mb-1">{t('Concept', 'Концепция')}</div>
+                <div className="font-bold text-slate-200">{ts(concept, 'name')}</div>
                 <div className="text-purple-400 mt-1">${(concept.cost / 1e6).toFixed(0)}M</div>
               </div>
               <div className="bg-slate-900/50 rounded-lg p-2">
-                <div className="text-slate-500 mb-1">Execution</div>
-                <div className="font-bold text-slate-200">{execution.name}</div>
+                <div className="text-slate-500 mb-1">{t('Execution', 'Реализация')}</div>
+                <div className="font-bold text-slate-200">{ts(execution, 'name')}</div>
                 {execution.capexModifier !== 0 && (
                   <div className={`mt-1 ${execution.capexModifier > 0 ? 'text-red-400' : 'text-emerald-400'}`}>
                     CAPEX {execution.capexModifier > 0 ? '+' : ''}{(execution.capexModifier * 100).toFixed(0)}%
@@ -101,12 +103,12 @@ const H1Y3Construction = () => {
                 )}
               </div>
               <div className="bg-slate-900/50 rounded-lg p-2">
-                <div className="text-slate-500 mb-1">Financing</div>
-                <div className="font-bold text-slate-200">{financing.name}</div>
+                <div className="text-slate-500 mb-1">{t('Financing', 'Финансирование')}</div>
+                <div className="font-bold text-slate-200">{ts(financing, 'name')}</div>
                 {financing.debtRatio > 0 ? (
-                  <div className="text-yellow-400 mt-1">{(financing.interestRate * 100).toFixed(0)}% interest</div>
+                  <div className="text-yellow-400 mt-1">{(financing.interestRate * 100).toFixed(0)}% {t('interest', 'процент')}</div>
                 ) : (
-                  <div className="text-emerald-400 mt-1">Equity funded</div>
+                  <div className="text-emerald-400 mt-1">{t('Equity funded', 'Собственный капитал')}</div>
                 )}
               </div>
             </div>
@@ -124,7 +126,7 @@ const H1Y3Construction = () => {
               title={authProps('executeWellDrilling').title}
               className="w-full bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-600 disabled:cursor-not-allowed text-white font-bold py-4 rounded-lg transition-all"
             >
-              Drill {plan.wellCount} Production Wells (${(wellCost/1e6).toFixed(1)}M)
+              {t(`Drill ${plan.wellCount} Production Wells ($${(wellCost/1e6).toFixed(1)}M)`, `Бурение ${plan.wellCount} добывающих скважин ($${(wellCost/1e6).toFixed(1)}M)`)}
             </button>
           </RoleSection>
 
@@ -143,56 +145,56 @@ const H1Y3Construction = () => {
               <div className="bg-orange-900/30 border border-orange-600 rounded-lg p-4 mt-4">
                 <div className="flex items-center gap-2 mb-2">
                   <AlertTriangle className="text-orange-400" size={20} />
-                  <span className="font-bold text-orange-400">Insufficient Budget — Financing Required</span>
+                  <span className="font-bold text-orange-400">{t('Insufficient Budget — Financing Required', 'Недостаточно средств — требуется финансирование')}</span>
                 </div>
                 <p className="text-sm text-slate-300 mb-3">
-                  Well drilling costs exceed your remaining budget. Review the loan terms and assess the risks.
+                  {t('Well drilling costs exceed your remaining budget. Review the loan terms and assess the risks.', 'Стоимость бурения превышает ваш остаток бюджета. Ознакомьтесь с условиями кредита и оцените риски.')}
                 </p>
 
                 <div className="text-xs text-slate-400 mb-4 space-y-1 bg-slate-900/50 rounded p-3">
-                  <div className="font-bold text-sm text-slate-300 mb-2">Loan Terms Summary</div>
+                  <div className="font-bold text-sm text-slate-300 mb-2">{t('Loan Terms Summary', 'Условия кредита')}</div>
                   <div className="flex justify-between">
-                    <span>Well drilling cost:</span>
+                    <span>{t('Well drilling cost:', 'Стоимость бурения:')}</span>
                     <span className="text-red-400 font-semibold">${(wellCost/1e6).toFixed(1)}M</span>
                   </div>
                   <div className="flex justify-between">
-                    <span>Current budget:</span>
+                    <span>{t('Current budget:', 'Текущий бюджет:')}</span>
                     <span className="text-emerald-400 font-semibold">${(budget/1e6).toFixed(1)}M</span>
                   </div>
                   <div className="flex justify-between">
-                    <span>Shortfall:</span>
+                    <span>{t('Shortfall:', 'Дефицит:')}</span>
                     <span className="text-orange-400 font-semibold">${(shortfall/1e6).toFixed(1)}M</span>
                   </div>
                   <div className="border-t border-slate-700 my-2"></div>
                   <div className="flex justify-between">
-                    <span>Loan amount (+ 20% buffer):</span>
+                    <span>{t('Loan amount (+ 20% buffer):', 'Сумма кредита (+ 20% буфер):')}</span>
                     <span className="text-yellow-400 font-semibold">${(loanAmount/1e6).toFixed(1)}M</span>
                   </div>
                   <div className="flex justify-between">
-                    <span>Interest rate:</span>
+                    <span>{t('Interest rate:', 'Процентная ставка:')}</span>
                     <span className={financeDiscount > 0 ? 'text-emerald-400 font-semibold' : 'text-red-400 font-semibold'}>
-                      {(effectiveRate * 100).toFixed(1)}%{financeDiscount > 0 && ' (Finance Mgr discount)'}
+                      {(effectiveRate * 100).toFixed(1)}%{financeDiscount > 0 && t(' (Finance Mgr discount)', ' (скидка Фин. директора)')}
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span>Interest cost:</span>
+                    <span>{t('Interest cost:', 'Стоимость процентов:')}</span>
                     <span className="text-red-400 font-semibold">${(interestCost/1e6).toFixed(1)}M</span>
                   </div>
                   <div className="flex justify-between font-bold text-sm">
-                    <span className="text-slate-300">Total repayment:</span>
+                    <span className="text-slate-300">{t('Total repayment:', 'Полное погашение:')}</span>
                     <span className="text-orange-400">${(totalRepayment/1e6).toFixed(1)}M</span>
                   </div>
                 </div>
 
                 <div className="bg-slate-900/50 rounded-lg p-4 border border-slate-700 mb-4">
-                  <h4 className="font-bold text-sm mb-3 text-purple-400">Team Assessment</h4>
+                  <h4 className="font-bold text-sm mb-3 text-purple-400">{t('Team Assessment', 'Оценка команды')}</h4>
                   <div className="mb-4">
-                    <div className="text-xs text-slate-400 mb-2">1. Risk assessment for taking on this debt?</div>
+                    <div className="text-xs text-slate-400 mb-2">{t('1. Risk assessment for taking on this debt?', '1. Оценка риска принятия этого долга?')}</div>
                     <div className="grid grid-cols-3 gap-2">
                       {[
-                        { id: 'accept', label: 'Acceptable risk', desc: 'Revenue will cover repayment' },
-                        { id: 'cautious', label: 'Cautious', desc: 'Tight margins, some risk' },
-                        { id: 'reject', label: 'High risk', desc: 'Debt may jeopardize project' }
+                        { id: 'accept', label: t('Acceptable risk', 'Приемлемый риск'), desc: t('Revenue will cover repayment', 'Выручка покроет погашение') },
+                        { id: 'cautious', label: t('Cautious', 'Осторожный'), desc: t('Tight margins, some risk', 'Узкие маржи, есть риск') },
+                        { id: 'reject', label: t('High risk', 'Высокий риск'), desc: t('Debt may jeopardize project', 'Долг может поставить проект под угрозу') }
                       ].map(opt => (
                         <button key={opt.id}
                           onClick={() => dispatchSetLoanAssessment('riskAcceptance', opt.id)}
@@ -210,12 +212,12 @@ const H1Y3Construction = () => {
                     </div>
                   </div>
                   <div className="mb-4">
-                    <div className="text-xs text-slate-400 mb-2">2. How do you plan to service the debt?</div>
+                    <div className="text-xs text-slate-400 mb-2">{t('2. How do you plan to service the debt?', '2. Как вы планируете обслуживать долг?')}</div>
                     <div className="grid grid-cols-3 gap-2">
                       {[
-                        { id: 'production', label: 'Production revenue', desc: 'Pay from oil sales' },
-                        { id: 'partner', label: 'Bring partner', desc: 'Share costs & revenue' },
-                        { id: 'phased', label: 'Phased development', desc: 'Build in stages' }
+                        { id: 'production', label: t('Production revenue', 'Доход от добычи'), desc: t('Pay from oil sales', 'Платить из продаж нефти') },
+                        { id: 'partner', label: t('Bring partner', 'Привлечь партнёра'), desc: t('Share costs & revenue', 'Разделить затраты и выручку') },
+                        { id: 'phased', label: t('Phased development', 'Поэтапная разработка'), desc: t('Build in stages', 'Строить этапами') }
                       ].map(opt => (
                         <button key={opt.id}
                           onClick={() => dispatchSetLoanAssessment('repaymentSource', opt.id)}
@@ -233,12 +235,12 @@ const H1Y3Construction = () => {
                     </div>
                   </div>
                   <div className="mb-3">
-                    <div className="text-xs text-slate-400 mb-2">3. Acceptable debt-to-equity level?</div>
+                    <div className="text-xs text-slate-400 mb-2">{t('3. Acceptable debt-to-equity level?', '3. Допустимый уровень долг/капитал?')}</div>
                     <div className="grid grid-cols-3 gap-2">
                       {[
-                        { id: 'low', label: 'Low (< 30%)', desc: 'Conservative approach' },
-                        { id: 'medium', label: 'Medium (30-60%)', desc: 'Balanced leverage' },
-                        { id: 'high', label: 'High (> 60%)', desc: 'Aggressive leverage' }
+                        { id: 'low', label: t('Low (< 30%)', 'Низкий (< 30%)'), desc: t('Conservative approach', 'Консервативный подход') },
+                        { id: 'medium', label: t('Medium (30-60%)', 'Средний (30-60%)'), desc: t('Balanced leverage', 'Сбалансированный рычаг') },
+                        { id: 'high', label: t('High (> 60%)', 'Высокий (> 60%)'), desc: t('Aggressive leverage', 'Агрессивный рычаг') }
                       ].map(opt => (
                         <button key={opt.id}
                           onClick={() => dispatchSetLoanAssessment('debtTolerance', opt.id)}
@@ -257,10 +259,10 @@ const H1Y3Construction = () => {
                   </div>
                   {hasRole('finance') && (
                     <div className="bg-emerald-900/20 border border-emerald-600/50 rounded-lg p-3 mt-3">
-                      <div className="text-xs font-bold text-emerald-400 mb-1">Finance Manager Insight:</div>
+                      <div className="text-xs font-bold text-emerald-400 mb-1">{t('Finance Manager Insight:', 'Мнение финансового директора:')}</div>
                       <div className="text-xs text-slate-300">
-                        Our negotiated rate of {(effectiveRate * 100).toFixed(1)}% saves ${((financeDiscount * loanAmount)/1e6).toFixed(1)}M in interest.
-                        The project NPV of ${(plan.npv/1e6).toFixed(0)}M should cover the ${(totalRepayment/1e6).toFixed(1)}M repayment if production targets are met.
+                        {t(`Our negotiated rate of ${(effectiveRate * 100).toFixed(1)}% saves $${((financeDiscount * loanAmount)/1e6).toFixed(1)}M in interest. The project NPV of $${(plan.npv/1e6).toFixed(0)}M should cover the $${(totalRepayment/1e6).toFixed(1)}M repayment if production targets are met.`,
+                           `Наша договорная ставка ${(effectiveRate * 100).toFixed(1)}% экономит $${((financeDiscount * loanAmount)/1e6).toFixed(1)}M на процентах. NPV проекта $${(plan.npv/1e6).toFixed(0)}M должен покрыть погашение $${(totalRepayment/1e6).toFixed(1)}M при выполнении плана добычи.`)}
                       </div>
                     </div>
                   )}
@@ -274,7 +276,7 @@ const H1Y3Construction = () => {
                     className="w-full bg-orange-600 hover:bg-orange-700 disabled:bg-slate-600 disabled:cursor-not-allowed text-white font-bold py-3 rounded-lg transition-all flex items-center justify-center gap-2"
                   >
                     <DollarSign size={18} />
-                    {assessmentComplete ? 'Secure Project Finance Loan' : 'Complete assessment to proceed (min. 2 answers)'}
+                    {assessmentComplete ? t('Secure Project Finance Loan', 'Получить проектный кредит') : t('Complete assessment to proceed (min. 2 answers)', 'Завершите оценку для продолжения (мин. 2 ответа)')}
                   </button>
                 </RoleSection>
               </div>
@@ -288,14 +290,14 @@ const H1Y3Construction = () => {
         <RoleSection roles={['operations', 'engineer']} className="space-y-4">
           <div className="flex items-center gap-2 mb-1">
             <CheckCircle size={20} className="text-emerald-400" />
-            <span className="text-emerald-400 font-semibold">{plan.wellCount} production wells drilled</span>
+            <span className="text-emerald-400 font-semibold">{t(`${plan.wellCount} production wells drilled`, `${plan.wellCount} добывающих скважин пробурено`)}</span>
           </div>
 
           <div className="bg-blue-900/30 border border-blue-600 rounded-lg p-4">
-            <h4 className="font-bold text-blue-400 mb-1">Select Production Facilities</h4>
+            <h4 className="font-bold text-blue-400 mb-1">{t('Select Production Facilities', 'Выберите производственные объекты')}</h4>
             <p className="text-sm text-slate-300">
-              Choose infrastructure modules for your oil field. Each facility affects construction cost (CAPEX),
-              daily operating cost (OPEX), and production efficiency. Required facilities must be selected.
+              {t('Choose infrastructure modules for your oil field. Each facility affects construction cost (CAPEX), daily operating cost (OPEX), and production efficiency. Required facilities must be selected.',
+                 'Выберите инфраструктурные модули для вашего месторождения. Каждый объект влияет на капзатраты (CAPEX), операционные расходы (OPEX) и эффективность добычи. Обязательные объекты должны быть выбраны.')}
             </p>
           </div>
 
@@ -303,24 +305,24 @@ const H1Y3Construction = () => {
           <div className="bg-slate-900/50 rounded-lg p-3 border border-slate-600 sticky top-0 z-10">
             <div className="grid grid-cols-3 gap-4 text-center">
               <div>
-                <div className="text-xs text-slate-400">Facility CAPEX</div>
+                <div className="text-xs text-slate-400">{t('Facility CAPEX', 'CAPEX объектов')}</div>
                 <div className="text-lg font-bold text-orange-400">${(totalFacilityCAPEX/1e6).toFixed(1)}M</div>
               </div>
               <div>
-                <div className="text-xs text-slate-400">OPEX Impact</div>
+                <div className="text-xs text-slate-400">{t('OPEX Impact', 'Влияние на OPEX')}</div>
                 <div className={`text-lg font-bold ${combinedOpexMod < 0 ? 'text-emerald-400' : combinedOpexMod > 0 ? 'text-red-400' : 'text-slate-400'}`}>
                   {combinedOpexMod >= 0 ? '+' : ''}{(combinedOpexMod * 100).toFixed(0)}%
                 </div>
               </div>
               <div>
-                <div className="text-xs text-slate-400">Production Impact</div>
+                <div className="text-xs text-slate-400">{t('Production Impact', 'Влияние на добычу')}</div>
                 <div className={`text-lg font-bold ${combinedProdMod > 0 ? 'text-emerald-400' : combinedProdMod < 0 ? 'text-red-400' : 'text-slate-400'}`}>
                   {combinedProdMod >= 0 ? '+' : ''}{(combinedProdMod * 100).toFixed(0)}%
                 </div>
               </div>
             </div>
             <div className="text-xs text-slate-500 text-center mt-1">
-              Budget remaining: ${(budget/1e6).toFixed(1)}M
+              {t('Budget remaining:', 'Остаток бюджета:')} ${(budget/1e6).toFixed(1)}M
             </div>
           </div>
 
@@ -333,8 +335,8 @@ const H1Y3Construction = () => {
                   <div className="flex items-center gap-2">
                     <span className="text-2xl">{facility.icon}</span>
                     <div>
-                      <h4 className="font-bold">{facility.name}</h4>
-                      <p className="text-xs text-slate-400">{facility.description}</p>
+                      <h4 className="font-bold">{ts(facility, 'name')}</h4>
+                      <p className="text-xs text-slate-400">{ts(facility, 'description')}</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
@@ -342,7 +344,7 @@ const H1Y3Construction = () => {
                       {facility.category}
                     </span>
                     {facility.required && (
-                      <span className="text-xs px-2 py-0.5 rounded bg-orange-700 text-orange-200">Required</span>
+                      <span className="text-xs px-2 py-0.5 rounded bg-orange-700 text-orange-200">{t('Required', 'Обязательно')}</span>
                     )}
                   </div>
                 </div>
@@ -364,15 +366,15 @@ const H1Y3Construction = () => {
                         }`}
                       >
                         <div className="flex justify-between items-start mb-1">
-                          <div className="font-bold text-sm">{tier.name}</div>
-                          <span className={`text-xs px-2 py-0.5 rounded ${tier.badgeColor}`}>{tier.badge}</span>
+                          <div className="font-bold text-sm">{ts(tier, 'name')}</div>
+                          <span className={`text-xs px-2 py-0.5 rounded ${tier.badgeColor}`}>{ts(tier, 'badge')}</span>
                         </div>
-                        <div className="text-xs text-slate-400 mb-2">{tier.description}</div>
+                        <div className="text-xs text-slate-400 mb-2">{ts(tier, 'description')}</div>
                         <div className="space-y-1 text-xs">
                           <div className="flex justify-between">
-                            <span className="text-slate-500">Cost:</span>
+                            <span className="text-slate-500">{t('Cost:', 'Стоимость:')}</span>
                             <span className={`font-bold ${tierCost > 0 ? 'text-orange-400' : 'text-slate-400'}`}>
-                              {tierCost > 0 ? `$${(tierCost/1e6).toFixed(1)}M` : 'Free'}
+                              {tierCost > 0 ? `$${(tierCost/1e6).toFixed(1)}M` : t('Free', 'Бесплатно')}
                             </span>
                           </div>
                           {tier.opexModifier !== 0 && (
@@ -385,14 +387,14 @@ const H1Y3Construction = () => {
                           )}
                           {tier.productionModifier !== 0 && (
                             <div className="flex justify-between">
-                              <span className="text-slate-500">Production:</span>
+                              <span className="text-slate-500">{t('Production:', 'Добыча:')}</span>
                               <span className={tier.productionModifier > 0 ? 'text-emerald-400' : 'text-red-400'}>
                                 {tier.productionModifier > 0 ? '+' : ''}{(tier.productionModifier * 100).toFixed(0)}%
                               </span>
                             </div>
                           )}
                         </div>
-                        {isSelected && <div className="text-xs text-emerald-400 mt-2 font-bold">Selected</div>}
+                        {isSelected && <div className="text-xs text-emerald-400 mt-2 font-bold">{t('Selected', 'Выбрано')}</div>}
                       </button>
                     );
                   })}
@@ -404,19 +406,19 @@ const H1Y3Construction = () => {
           {/* Role Insights */}
           {hasRole('operations') && (
             <div className="bg-emerald-900/20 border border-emerald-600/50 rounded-lg p-3">
-              <div className="text-xs font-bold text-emerald-400 mb-1">Operations Director Insight:</div>
+              <div className="text-xs font-bold text-emerald-400 mb-1">{t('Operations Director Insight:', 'Мнение директора по эксплуатации:')}</div>
               <div className="text-xs text-slate-300">
-                Invest in water re-injection and advanced monitoring to maximize long-term production and reduce OPEX.
-                The savings compound over 10 years of production.
+                {t('Invest in water re-injection and advanced monitoring to maximize long-term production and reduce OPEX. The savings compound over 10 years of production.',
+                   'Инвестируйте в систему заводнения и продвинутый мониторинг для максимизации долгосрочной добычи и снижения OPEX. Экономия накапливается за 10 лет добычи.')}
               </div>
             </div>
           )}
           {hasRole('engineer') && (
             <div className="bg-blue-900/20 border border-blue-600/50 rounded-lg p-3">
-              <div className="text-xs font-bold text-blue-400 mb-1">Drilling Engineer Insight:</div>
+              <div className="text-xs font-bold text-blue-400 mb-1">{t('Drilling Engineer Insight:', 'Мнение бурового инженера:')}</div>
               <div className="text-xs text-slate-300">
-                The processing plant tier directly affects how much oil we can handle.
-                An advanced plant with gas turbine power gives the best efficiency per dollar.
+                {t('The processing plant tier directly affects how much oil we can handle. An advanced plant with gas turbine power gives the best efficiency per dollar.',
+                   'Уровень установки подготовки напрямую влияет на объём переработки. Комплексная установка с газовой турбиной даёт лучшую эффективность на доллар.')}
               </div>
             </div>
           )}
@@ -429,8 +431,8 @@ const H1Y3Construction = () => {
             className="w-full bg-gradient-to-r from-emerald-600 to-blue-600 hover:from-emerald-700 hover:to-blue-700 disabled:from-slate-600 disabled:to-slate-700 disabled:cursor-not-allowed text-white font-bold py-4 rounded-lg transition-all"
           >
             {allRequiredSelected
-              ? `Confirm & Commission Facilities ($${(totalFacilityCAPEX/1e6).toFixed(1)}M)`
-              : 'Select all required facilities to continue'
+              ? t(`Confirm & Commission Facilities ($${(totalFacilityCAPEX/1e6).toFixed(1)}M)`, `Подтвердить объекты ($${(totalFacilityCAPEX/1e6).toFixed(1)}M)`)
+              : t('Select all required facilities to continue', 'Выберите все обязательные объекты для продолжения')
             }
           </button>
         </RoleSection>
@@ -440,20 +442,20 @@ const H1Y3Construction = () => {
       {projectData.facilitiesComplete && (
         <div className="space-y-3">
           <div className="bg-emerald-900/30 border border-emerald-600 rounded-lg p-4">
-            <h4 className="font-bold text-emerald-400 mb-2">Construction Complete</h4>
+            <h4 className="font-bold text-emerald-400 mb-2">{t('Construction Complete', 'Строительство завершено')}</h4>
             <div className="grid grid-cols-3 gap-3 text-sm text-center">
               <div>
-                <div className="text-slate-400 text-xs">Facility CAPEX</div>
+                <div className="text-slate-400 text-xs">{t('Facility CAPEX', 'CAPEX объектов')}</div>
                 <div className="font-bold text-orange-400">${(projectData.facilityInvestment/1e6).toFixed(1)}M</div>
               </div>
               <div>
-                <div className="text-slate-400 text-xs">OPEX Impact</div>
+                <div className="text-slate-400 text-xs">{t('OPEX Impact', 'Влияние на OPEX')}</div>
                 <div className={`font-bold ${projectData.facilityOpexModifier < 0 ? 'text-emerald-400' : 'text-red-400'}`}>
                   {projectData.facilityOpexModifier >= 0 ? '+' : ''}{(projectData.facilityOpexModifier * 100).toFixed(0)}%
                 </div>
               </div>
               <div>
-                <div className="text-slate-400 text-xs">Production Impact</div>
+                <div className="text-slate-400 text-xs">{t('Production Impact', 'Влияние на добычу')}</div>
                 <div className="font-bold text-emerald-400">
                   +{(projectData.facilityProductionModifier * 100).toFixed(0)}%
                 </div>
@@ -466,7 +468,7 @@ const H1Y3Construction = () => {
             disabled={authProps('advanceWithoutGate').disabled}
             className="w-full bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 text-white font-bold py-3 rounded-lg transition-all"
           >
-            Advance to H2 Year 3
+            {t('Advance to H2 Year 3', 'Перейти к фазе 8')}
           </button>
         </div>
       )}

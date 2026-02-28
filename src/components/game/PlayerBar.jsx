@@ -2,10 +2,12 @@ import React from 'react';
 import { Wifi, WifiOff, Shield, Crown } from 'lucide-react';
 import { ROLES } from '../../constants/roles';
 import { useGame } from '../../context/GameContext';
+import { useTranslation } from '../../i18n/I18nProvider';
 
 const PlayerBar = () => {
   const { multiplayerState } = useGame();
   const { connectedPlayers, playerRole, connectionStatus } = multiplayerState;
+  const { t, ts } = useTranslation();
 
   if (!connectedPlayers || connectedPlayers.length === 0) return null;
 
@@ -18,7 +20,7 @@ const PlayerBar = () => {
           ) : (
             <WifiOff size={12} className="text-red-400" />
           )}
-          <span>Room: {multiplayerState.roomId}</span>
+          <span>{t('Room', 'Комната')}: {multiplayerState.roomId}</span>
         </div>
 
         <div className="flex items-center gap-2">
@@ -44,9 +46,9 @@ const PlayerBar = () => {
                 )}
                 <span className={isAdmin ? 'text-amber-400' : role ? '' : 'text-slate-400'}
                   style={role && !isAdmin ? { color: role.color } : {}}>
-                  {player.name || 'Joining...'}
+                  {player.name || t('Joining...', 'Подключение...')}
                 </span>
-                {isYou && <span className="text-blue-400 font-bold">(you)</span>}
+                {isYou && <span className="text-blue-400 font-bold">{t('(you)', '(вы)')}</span>}
                 {!player.connected && <WifiOff size={10} className="text-red-400" />}
               </div>
             );

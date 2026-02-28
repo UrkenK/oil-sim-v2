@@ -2,6 +2,7 @@ import { ROLES } from '../../constants/roles';
 import { GEOLOGICAL_CHARACTERISTICS } from '../../constants/geology';
 import { SEISMIC_PACKAGES, SEISMIC_CONTRACTORS, PROCESSING_WORKFLOWS } from '../../constants/seismic';
 import { APPRAISAL_STRATEGIES, WELL_TEST_TYPES, FACILITY_OPTIONS, FEED_STUDY_OPTIONS } from '../../constants/economics';
+import { useTranslation } from '../../i18n/I18nProvider';
 
 const ProjectReport = ({ data, onClose, onExport }) => {
   const { teamComposition, decisions, roleApprovals, projectData, wells, individualWells, budget, totalSpent, revenue, production,
@@ -9,9 +10,12 @@ const ProjectReport = ({ data, onClose, onExport }) => {
     seismicObservations, riskAssessment, loanAssessment, dryHoleHistory, selectedFacilities, feedStudy, gameState,
     oilPrice, oilPriceHistory } = data;
 
+  const { t, ts } = useTranslation();
+
   const financialHistory = production?.financialHistory || [];
   const sortedDecisions = [...decisions].reverse();
-  const geoName = projectData.geologicalType ? GEOLOGICAL_CHARACTERISTICS[projectData.geologicalType]?.name : 'N/A';
+  const geo = projectData.geologicalType ? GEOLOGICAL_CHARACTERISTICS[projectData.geologicalType] : null;
+  const geoName = geo ? ts(geo, 'name') : t('N/A', 'Н/Д');
   const isTerminated = gameState === 'ended';
   const isProfitable = revenue > totalSpent;
 
@@ -23,7 +27,7 @@ const ProjectReport = ({ data, onClose, onExport }) => {
         <div className="bg-slate-800 rounded-xl p-6 border border-slate-700 mb-6">
           <div className="flex justify-between items-start mb-4">
             <div>
-              <h1 className="text-2xl font-bold">Project Report</h1>
+              <h1 className="text-2xl font-bold">{t('Project Report', 'Отчёт по проекту')}</h1>
               <p className="text-slate-400 text-sm">{geoName} — {new Date().toLocaleDateString()}</p>
             </div>
             <div className={`px-4 py-2 rounded-lg font-bold text-sm ${
@@ -31,20 +35,20 @@ const ProjectReport = ({ data, onClose, onExport }) => {
               isProfitable ? 'bg-emerald-900/50 text-emerald-400 border border-emerald-600' :
               'bg-orange-900/50 text-orange-400 border border-orange-600'
             }`}>
-              {isTerminated ? 'Project Terminated' : isProfitable ? 'Profitable' : 'Unprofitable'}
+              {isTerminated ? t('Project Terminated', 'Проект прекращён') : isProfitable ? t('Profitable', 'Прибыльный') : t('Unprofitable', 'Убыточный')}
             </div>
           </div>
 
           {/* Team */}
           <div className="mb-4">
-            <div className="text-xs text-slate-400 mb-2 font-bold">Team Composition</div>
+            <div className="text-xs text-slate-400 mb-2 font-bold">{t('Team Composition', 'Состав команды')}</div>
             <div className="flex gap-3">
               {teamComposition.map(roleId => {
                 const role = ROLES.find(r => r.id === roleId);
                 return role ? (
                   <div key={roleId} className="flex items-center gap-1 text-sm">
                     <span>{role.icon}</span>
-                    <span style={{ color: role.color }}>{role.name}</span>
+                    <span style={{ color: role.color }}>{ts(role, 'name')}</span>
                   </div>
                 ) : null;
               })}
@@ -54,21 +58,21 @@ const ProjectReport = ({ data, onClose, onExport }) => {
           {/* Financial Summary */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             <div className="bg-slate-900/50 rounded p-3">
-              <div className="text-xs text-slate-400">Total Investment</div>
+              <div className="text-xs text-slate-400">{t('Total Investment', 'Общие инвестиции')}</div>
               <div className="text-lg font-bold text-red-400">${(totalSpent/1e6).toFixed(1)}M</div>
             </div>
             <div className="bg-slate-900/50 rounded p-3">
-              <div className="text-xs text-slate-400">Total Revenue</div>
+              <div className="text-xs text-slate-400">{t('Total Revenue', 'Общая выручка')}</div>
               <div className="text-lg font-bold text-emerald-400">${(revenue/1e6).toFixed(1)}M</div>
             </div>
             <div className="bg-slate-900/50 rounded p-3">
-              <div className="text-xs text-slate-400">Net Position</div>
+              <div className="text-xs text-slate-400">{t('Net Position', 'Чистая позиция')}</div>
               <div className={`text-lg font-bold ${budget - 100000000 >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
                 ${((budget - 100000000)/1e6).toFixed(1)}M
               </div>
             </div>
             <div className="bg-slate-900/50 rounded p-3">
-              <div className="text-xs text-slate-400">ROI</div>
+              <div className="text-xs text-slate-400">{t('ROI', 'Рентабельность')}</div>
               <div className={`text-lg font-bold ${revenue > totalSpent ? 'text-emerald-400' : 'text-red-400'}`}>
                 {totalSpent > 0 ? (((revenue - totalSpent) / totalSpent) * 100).toFixed(1) : '0.0'}%
               </div>
@@ -79,19 +83,19 @@ const ProjectReport = ({ data, onClose, onExport }) => {
           {!isTerminated && (
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-3">
               <div className="bg-slate-900/50 rounded p-3">
-                <div className="text-xs text-slate-400">Wells Drilled</div>
+                <div className="text-xs text-slate-400">{t('Wells Drilled', 'Пробурено скважин')}</div>
                 <div className="text-lg font-bold">{wells.exploration + wells.appraisal + wells.production}</div>
               </div>
               <div className="bg-slate-900/50 rounded p-3">
-                <div className="text-xs text-slate-400">Production Rate</div>
-                <div className="text-lg font-bold">{production.daily.toLocaleString()} bpd</div>
+                <div className="text-xs text-slate-400">{t('Production Rate', 'Темп добычи')}</div>
+                <div className="text-lg font-bold">{production.daily.toLocaleString()} {t('bpd', 'бар/д')}</div>
               </div>
               <div className="bg-slate-900/50 rounded p-3">
-                <div className="text-xs text-slate-400">Cumulative Production</div>
-                <div className="text-lg font-bold">{(production.cumulative/1e6).toFixed(2)}M bbl</div>
+                <div className="text-xs text-slate-400">{t('Cumulative Production', 'Накопленная добыча')}</div>
+                <div className="text-lg font-bold">{(production.cumulative/1e6).toFixed(2)}M {t('bbl', 'бар')}</div>
               </div>
               <div className="bg-slate-900/50 rounded p-3">
-                <div className="text-xs text-slate-400">Production Days</div>
+                <div className="text-xs text-slate-400">{t('Production Days', 'Дней добычи')}</div>
                 <div className="text-lg font-bold">{production.days}</div>
               </div>
             </div>
@@ -101,10 +105,10 @@ const ProjectReport = ({ data, onClose, onExport }) => {
         {/* Oil Price History */}
         {oilPriceHistory && oilPriceHistory.length > 0 && (
           <div className="bg-slate-800 rounded-xl p-6 border border-slate-700 mb-6">
-            <h2 className="text-lg font-bold mb-4 text-blue-400">Oil Price History</h2>
+            <h2 className="text-lg font-bold mb-4 text-blue-400">{t('Oil Price History', 'История цены на нефть')}</h2>
             <div className="flex justify-between text-xs text-slate-400 mb-2">
-              <span>Start: $75.00/bbl</span>
-              <span>Final: ${oilPrice?.toFixed(2) || 'N/A'}/bbl</span>
+              <span>{t('Start', 'Начало')}: $75.00/{t('bbl', 'бар')}</span>
+              <span>{t('Final', 'Итого')}: ${oilPrice?.toFixed(2) || t('N/A', 'Н/Д')}/{t('bbl', 'бар')}</span>
             </div>
             {/* SVG Sparkline */}
             {(() => {
@@ -153,13 +157,13 @@ const ProjectReport = ({ data, onClose, onExport }) => {
             })()}
             {/* Market Events List */}
             <div className="mt-4 space-y-1">
-              <div className="text-xs text-slate-400 font-bold uppercase tracking-wider mb-2">Market Events</div>
+              <div className="text-xs text-slate-400 font-bold uppercase tracking-wider mb-2">{t('Market Events', 'Рыночные события')}</div>
               {oilPriceHistory
                 .filter(p => p.event)
                 .map((p, idx) => (
                   <div key={idx} className="flex justify-between text-xs bg-slate-900/50 rounded p-2">
                     <span>
-                      <span className="text-slate-500">Day {p.day}:</span>
+                      <span className="text-slate-500">{t(`Day ${p.day}:`, `День ${p.day}:`)}</span>
                       <span className="text-slate-300 ml-2">{p.event}</span>
                     </span>
                     <span className="font-bold">${p.price.toFixed(2)}</span>
@@ -172,7 +176,7 @@ const ProjectReport = ({ data, onClose, onExport }) => {
         {/* Financial Performance Chart */}
         {financialHistory && financialHistory.length >= 2 && (
           <div className="bg-slate-800 rounded-xl p-6 border border-slate-700 mb-6">
-            <h2 className="text-lg font-bold mb-4 text-blue-400">Monthly Financial Performance</h2>
+            <h2 className="text-lg font-bold mb-4 text-blue-400">{t('Monthly Financial Performance', 'Ежемесячные финансовые показатели')}</h2>
             {(() => {
               const width = 700;
               const height = 250;
@@ -228,11 +232,11 @@ const ProjectReport = ({ data, onClose, onExport }) => {
                   <div className="flex justify-center gap-6 mt-2 text-xs">
                     <div className="flex items-center gap-1.5">
                       <div className="w-3 h-0.5 bg-emerald-500"></div>
-                      <span className="text-slate-400">Gross Revenue</span>
+                      <span className="text-slate-400">{t('Gross Revenue', 'Валовая выручка')}</span>
                     </div>
                     <div className="flex items-center gap-1.5">
                       <div className="w-3 h-0.5 bg-red-500"></div>
-                      <span className="text-slate-400">Total Expenses</span>
+                      <span className="text-slate-400">{t('Total Expenses', 'Общие расходы')}</span>
                     </div>
                   </div>
                 </>
@@ -244,19 +248,19 @@ const ProjectReport = ({ data, onClose, onExport }) => {
         {/* Individual Well Results */}
         {individualWells && individualWells.length > 0 && (
           <div className="bg-slate-800 rounded-xl p-6 border border-slate-700 mb-6">
-            <h2 className="text-lg font-bold mb-4 text-amber-400">Individual Well Performance</h2>
+            <h2 className="text-lg font-bold mb-4 text-amber-400">{t('Individual Well Performance', 'Показатели отдельных скважин')}</h2>
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
                 <thead>
                   <tr className="border-b border-slate-700 text-slate-400">
-                    <th className="text-left p-2">Well</th>
-                    <th className="text-left p-2">Status</th>
-                    <th className="text-right p-2">IP (bpd)</th>
-                    <th className="text-right p-2">Final (bpd)</th>
-                    <th className="text-right p-2">Cumulative</th>
-                    <th className="text-right p-2">Water Cut</th>
-                    <th className="text-right p-2">Health</th>
-                    <th className="text-right p-2">Workovers</th>
+                    <th className="text-left p-2">{t('Well', 'Скважина')}</th>
+                    <th className="text-left p-2">{t('Status', 'Статус')}</th>
+                    <th className="text-right p-2">{t('IP (bpd)', 'Нач. дебит (бар/д)')}</th>
+                    <th className="text-right p-2">{t('Final (bpd)', 'Текущий (бар/д)')}</th>
+                    <th className="text-right p-2">{t('Cumulative', 'Накоплено')}</th>
+                    <th className="text-right p-2">{t('Water Cut', 'Обводнённость')}</th>
+                    <th className="text-right p-2">{t('Health', 'Состояние')}</th>
+                    <th className="text-right p-2">{t('Workovers', 'Ремонты')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -269,11 +273,16 @@ const ProjectReport = ({ data, onClose, onExport }) => {
                           w.status === 'shut_in' ? 'bg-yellow-900/50 text-yellow-400' :
                           w.status === 'abandoned' ? 'bg-red-900/50 text-red-400' :
                           'bg-slate-700 text-slate-400'
-                        }`}>{w.status.replace('_',' ')}</span>
+                        }`}>{
+                          w.status === 'producing' ? t('producing', 'добыча') :
+                          w.status === 'shut_in' ? t('shut in', 'остановлена') :
+                          w.status === 'abandoned' ? t('abandoned', 'заброшена') :
+                          w.status.replace('_',' ')
+                        }</span>
                       </td>
                       <td className="p-2 text-right">{w.originalIP.toLocaleString()}</td>
                       <td className="p-2 text-right">{(w.dailyProduction || 0).toLocaleString()}</td>
-                      <td className="p-2 text-right">{(w.cumulativeProduction/1e6).toFixed(2)}M bbl</td>
+                      <td className="p-2 text-right">{(w.cumulativeProduction/1e6).toFixed(2)}M {t('bbl', 'бар')}</td>
                       <td className="p-2 text-right">{(w.waterCut*100).toFixed(1)}%</td>
                       <td className="p-2 text-right">{w.health.toFixed(0)}%</td>
                       <td className="p-2 text-right">{w.workoverCount}</td>
@@ -287,52 +296,52 @@ const ProjectReport = ({ data, onClose, onExport }) => {
 
         {/* Key Choices */}
         <div className="bg-slate-800 rounded-xl p-6 border border-slate-700 mb-6">
-          <h2 className="text-lg font-bold mb-4">Key Choices</h2>
+          <h2 className="text-lg font-bold mb-4">{t('Key Choices', 'Ключевые решения')}</h2>
           <div className="grid grid-cols-2 gap-3 text-sm">
             <div className="bg-slate-900/50 rounded p-3">
-              <div className="text-xs text-slate-400">Geological Area</div>
+              <div className="text-xs text-slate-400">{t('Geological Area', 'Геологическая область')}</div>
               <div className="font-bold">{geoName}</div>
             </div>
             {selectedSeismicPkg && (
               <div className="bg-slate-900/50 rounded p-3">
-                <div className="text-xs text-slate-400">Seismic Package</div>
-                <div className="font-bold">{SEISMIC_PACKAGES[selectedSeismicPkg]?.name || selectedSeismicPkg}</div>
+                <div className="text-xs text-slate-400">{t('Seismic Package', 'Сейсмический пакет')}</div>
+                <div className="font-bold">{SEISMIC_PACKAGES[selectedSeismicPkg] ? ts(SEISMIC_PACKAGES[selectedSeismicPkg], 'name') : selectedSeismicPkg}</div>
               </div>
             )}
             {selectedContractor && (
               <div className="bg-slate-900/50 rounded p-3">
-                <div className="text-xs text-slate-400">Seismic Contractor</div>
-                <div className="font-bold">{SEISMIC_CONTRACTORS[selectedContractor]?.name || selectedContractor}</div>
+                <div className="text-xs text-slate-400">{t('Seismic Contractor', 'Сейсмический подрядчик')}</div>
+                <div className="font-bold">{SEISMIC_CONTRACTORS[selectedContractor] ? ts(SEISMIC_CONTRACTORS[selectedContractor], 'name') : selectedContractor}</div>
               </div>
             )}
             {processingWorkflow && (
               <div className="bg-slate-900/50 rounded p-3">
-                <div className="text-xs text-slate-400">Processing Workflow</div>
-                <div className="font-bold">{PROCESSING_WORKFLOWS[processingWorkflow]?.name || processingWorkflow}</div>
+                <div className="text-xs text-slate-400">{t('Processing Workflow', 'Обработка данных')}</div>
+                <div className="font-bold">{PROCESSING_WORKFLOWS[processingWorkflow] ? ts(PROCESSING_WORKFLOWS[processingWorkflow], 'name') : processingWorkflow}</div>
               </div>
             )}
             {selectedDrillSite && (
               <div className="bg-slate-900/50 rounded p-3">
-                <div className="text-xs text-slate-400">Drill Site</div>
-                <div className="font-bold">Site {selectedDrillSite}</div>
+                <div className="text-xs text-slate-400">{t('Drill Site', 'Точка бурения')}</div>
+                <div className="font-bold">{t(`Site ${selectedDrillSite}`, `Участок ${selectedDrillSite}`)}</div>
               </div>
             )}
             {appraisalStrategy && (
               <div className="bg-slate-900/50 rounded p-3">
-                <div className="text-xs text-slate-400">Appraisal Strategy</div>
-                <div className="font-bold">{APPRAISAL_STRATEGIES[appraisalStrategy]?.name || appraisalStrategy}</div>
+                <div className="text-xs text-slate-400">{t('Appraisal Strategy', 'Стратегия оценки')}</div>
+                <div className="font-bold">{APPRAISAL_STRATEGIES[appraisalStrategy] ? ts(APPRAISAL_STRATEGIES[appraisalStrategy], 'name') : appraisalStrategy}</div>
               </div>
             )}
             {wellTestType && (
               <div className="bg-slate-900/50 rounded p-3">
-                <div className="text-xs text-slate-400">Well Test</div>
-                <div className="font-bold">{WELL_TEST_TYPES[wellTestType]?.name || wellTestType}</div>
+                <div className="text-xs text-slate-400">{t('Well Test', 'Испытание скважины')}</div>
+                <div className="font-bold">{WELL_TEST_TYPES[wellTestType] ? ts(WELL_TEST_TYPES[wellTestType], 'name') : wellTestType}</div>
               </div>
             )}
             {feedStudy && (
               <div className="bg-slate-900/50 rounded p-3">
-                <div className="text-xs text-slate-400">FEED Study</div>
-                <div className="font-bold">{FEED_STUDY_OPTIONS[feedStudy]?.name || feedStudy}</div>
+                <div className="text-xs text-slate-400">{t('FEED Study', 'FEED-исследование')}</div>
+                <div className="font-bold">{FEED_STUDY_OPTIONS[feedStudy] ? ts(FEED_STUDY_OPTIONS[feedStudy], 'name') : feedStudy}</div>
               </div>
             )}
           </div>
@@ -341,7 +350,7 @@ const ProjectReport = ({ data, onClose, onExport }) => {
         {/* Facility Selections */}
         {selectedFacilities && Object.keys(selectedFacilities).length > 0 && (
           <div className="bg-slate-800 rounded-xl p-6 border border-slate-700 mb-6">
-            <h2 className="text-lg font-bold mb-4">Facility Selections</h2>
+            <h2 className="text-lg font-bold mb-4">{t('Facility Selections', 'Выбор оборудования')}</h2>
             <div className="space-y-2">
               {Object.entries(selectedFacilities).filter(([, tierId]) => tierId !== 'none').map(([facId, tierId]) => {
                 const facility = FACILITY_OPTIONS[facId];
@@ -350,8 +359,8 @@ const ProjectReport = ({ data, onClose, onExport }) => {
                 return (
                   <div key={facId} className="flex justify-between items-center text-sm bg-slate-900/50 rounded p-3">
                     <div>
-                      <span className="text-slate-300">{facility.name}</span>
-                      <span className="text-slate-500 ml-2">— {tier.name}</span>
+                      <span className="text-slate-300">{ts(facility, 'name')}</span>
+                      <span className="text-slate-500 ml-2">— {ts(tier, 'name')}</span>
                     </div>
                     <div className="flex items-center gap-3">
                       <span className={`text-xs px-2 py-0.5 rounded ${tier.badgeColor}`}>{tier.badge}</span>
@@ -375,17 +384,17 @@ const ProjectReport = ({ data, onClose, onExport }) => {
               return (
                 <div className="grid grid-cols-3 gap-3 mt-3 pt-3 border-t border-slate-700 text-center text-sm">
                   <div>
-                    <div className="text-xs text-slate-400">Total CAPEX</div>
+                    <div className="text-xs text-slate-400">{t('Total CAPEX', 'Общий CAPEX')}</div>
                     <div className="font-bold text-red-400">${(totals.capex / 1e6).toFixed(1)}M</div>
                   </div>
                   <div>
-                    <div className="text-xs text-slate-400">OPEX Impact</div>
+                    <div className="text-xs text-slate-400">{t('OPEX Impact', 'Влияние на OPEX')}</div>
                     <div className={`font-bold ${totals.opex <= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
                       {totals.opex > 0 ? '+' : ''}{(totals.opex * 100).toFixed(0)}%
                     </div>
                   </div>
                   <div>
-                    <div className="text-xs text-slate-400">Production Impact</div>
+                    <div className="text-xs text-slate-400">{t('Production Impact', 'Влияние на добычу')}</div>
                     <div className={`font-bold ${totals.prod >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
                       {totals.prod > 0 ? '+' : ''}{(totals.prod * 100).toFixed(0)}%
                     </div>
@@ -399,24 +408,24 @@ const ProjectReport = ({ data, onClose, onExport }) => {
         {/* Participant Assessments */}
         {(seismicObservations.overallAssessment || riskAssessment || loanAssessment.riskAcceptance) && (
           <div className="bg-slate-800 rounded-xl p-6 border border-slate-700 mb-6">
-            <h2 className="text-lg font-bold mb-4">Participant Assessments</h2>
+            <h2 className="text-lg font-bold mb-4">{t('Participant Assessments', 'Экспертные оценки')}</h2>
 
             {seismicObservations.overallAssessment && (
               <div className="mb-4">
-                <div className="text-sm font-bold text-blue-400 mb-2">Seismic Observations (Q2)</div>
+                <div className="text-sm font-bold text-blue-400 mb-2">{t('Seismic Observations (Q2)', 'Сейсмические наблюдения (Ф2)')}</div>
                 <div className="grid grid-cols-2 gap-2 text-xs bg-slate-900/50 rounded p-3">
-                  <div>Structure visible: <span className="text-blue-300 capitalize">{seismicObservations.structureVisible || '—'}</span></div>
-                  <div>Amplitude anomaly: <span className="text-blue-300 capitalize">{seismicObservations.amplitudeAnomaly || '—'}</span></div>
-                  <div>Faults visible: <span className="text-blue-300 capitalize">{seismicObservations.faultsVisible || '—'}</span></div>
-                  <div>Est. depth: <span className="text-blue-300 capitalize">{seismicObservations.estimatedDepth || '—'}</span></div>
-                  <div className="col-span-2">Overall: <span className="text-blue-300 capitalize font-bold">{seismicObservations.overallAssessment}</span></div>
+                  <div>{t('Structure visible:', 'Видна структура:')} <span className="text-blue-300 capitalize">{seismicObservations.structureVisible || '—'}</span></div>
+                  <div>{t('Amplitude anomaly:', 'Амплитудная аномалия:')} <span className="text-blue-300 capitalize">{seismicObservations.amplitudeAnomaly || '—'}</span></div>
+                  <div>{t('Faults visible:', 'Видны разломы:')} <span className="text-blue-300 capitalize">{seismicObservations.faultsVisible || '—'}</span></div>
+                  <div>{t('Est. depth:', 'Ожидаемая глубина:')} <span className="text-blue-300 capitalize">{seismicObservations.estimatedDepth || '—'}</span></div>
+                  <div className="col-span-2">{t('Overall:', 'Итого:')} <span className="text-blue-300 capitalize font-bold">{seismicObservations.overallAssessment}</span></div>
                 </div>
               </div>
             )}
 
             {riskAssessment && (
               <div className="mb-4">
-                <div className="text-sm font-bold text-purple-400 mb-2">Risk Assessment (Q3)</div>
+                <div className="text-sm font-bold text-purple-400 mb-2">{t('Risk Assessment (Q3)', 'Оценка рисков (Ф3)')}</div>
                 <div className={`inline-block px-3 py-1 rounded text-sm font-bold ${
                   riskAssessment === 'favorable' ? 'bg-emerald-900/50 text-emerald-400' :
                   riskAssessment === 'marginal' ? 'bg-yellow-900/50 text-yellow-400' :
@@ -429,11 +438,11 @@ const ProjectReport = ({ data, onClose, onExport }) => {
 
             {loanAssessment.riskAcceptance && (
               <div>
-                <div className="text-sm font-bold text-orange-400 mb-2">Loan Assessment (H1 Y3)</div>
+                <div className="text-sm font-bold text-orange-400 mb-2">{t('Loan Assessment (H1 Y3)', 'Оценка кредита (П1 Г3)')}</div>
                 <div className="grid grid-cols-3 gap-2 text-xs bg-slate-900/50 rounded p-3">
-                  <div>Risk: <span className="text-orange-300 capitalize">{loanAssessment.riskAcceptance}</span></div>
-                  <div>Repayment: <span className="text-orange-300 capitalize">{loanAssessment.repaymentSource || '—'}</span></div>
-                  <div>Debt tolerance: <span className="text-orange-300 capitalize">{loanAssessment.debtTolerance || '—'}</span></div>
+                  <div>{t('Risk:', 'Риск:')} <span className="text-orange-300 capitalize">{loanAssessment.riskAcceptance}</span></div>
+                  <div>{t('Repayment:', 'Погашение:')} <span className="text-orange-300 capitalize">{loanAssessment.repaymentSource || '—'}</span></div>
+                  <div>{t('Debt tolerance:', 'Допустимый долг:')} <span className="text-orange-300 capitalize">{loanAssessment.debtTolerance || '—'}</span></div>
                 </div>
               </div>
             )}
@@ -443,14 +452,14 @@ const ProjectReport = ({ data, onClose, onExport }) => {
         {/* Dry Hole History */}
         {dryHoleHistory.length > 0 && (
           <div className="bg-slate-800 rounded-xl p-6 border border-slate-700 mb-6">
-            <h2 className="text-lg font-bold mb-4">Dry Hole Recovery</h2>
+            <h2 className="text-lg font-bold mb-4">{t('Dry Hole Recovery', 'Восстановление после сухой скважины')}</h2>
             <div className="space-y-2">
               {dryHoleHistory.map((dh, idx) => (
                 <div key={idx} className={`flex justify-between items-center text-sm p-3 rounded border ${
                   dh.success ? 'bg-emerald-900/20 border-emerald-600/50' : 'bg-red-900/20 border-red-600/50'
                 }`}>
                   <div>
-                    <span className="font-bold">Attempt #{dh.attempt}</span>
+                    <span className="font-bold">{t(`Attempt #${dh.attempt}`, `Попытка #${dh.attempt}`)}</span>
                     <span className="text-slate-400 ml-2">{dh.type}</span>
                   </div>
                   <div className="flex gap-4">
@@ -465,7 +474,7 @@ const ProjectReport = ({ data, onClose, onExport }) => {
 
         {/* Decision Timeline */}
         <div className="bg-slate-800 rounded-xl p-6 border border-slate-700 mb-6">
-          <h2 className="text-lg font-bold mb-4">Decision Timeline</h2>
+          <h2 className="text-lg font-bold mb-4">{t('Decision Timeline', 'Хронология решений')}</h2>
           <div className="space-y-3">
             {sortedDecisions.map((d, idx) => {
               const isGate = d.action.includes('FID');
@@ -486,31 +495,31 @@ const ProjectReport = ({ data, onClose, onExport }) => {
                   <div className="text-sm text-slate-300 mb-1">{d.outcome}</div>
 
                   {d.risks && (
-                    <div className="text-xs text-slate-400">Risks: {d.risks}</div>
+                    <div className="text-xs text-slate-400">{t('Risks:', 'Риски:')} {d.risks}</div>
                   )}
 
                   {d.justification && (
                     <div className="mt-2 text-xs bg-slate-800/50 rounded p-2 border border-slate-600">
-                      <span className="text-slate-400">Justification: </span>
+                      <span className="text-slate-400">{t('Justification:', 'Обоснование:')} </span>
                       <span className="text-slate-300">{d.justification}</span>
                     </div>
                   )}
 
                   {d.approvedBy && d.approvedBy.length > 0 && (
                     <div className="mt-2 flex items-center gap-2">
-                      <span className="text-xs text-slate-400">Approved by:</span>
+                      <span className="text-xs text-slate-400">{t('Approved by:', 'Одобрено:')}</span>
                       {d.approvedBy.map(roleId => {
                         const role = ROLES.find(r => r.id === roleId);
                         return role ? (
                           <span key={roleId} className="text-xs px-2 py-0.5 rounded" style={{ color: role.color, backgroundColor: role.color + '20', border: `1px solid ${role.color}40` }}>
-                            {role.icon} {role.name}
+                            {role.icon} {ts(role, 'name')}
                           </span>
                         ) : null;
                       })}
                     </div>
                   )}
 
-                  <div className="text-xs text-slate-500 mt-1">Budget after: ${(d.budget/1e6).toFixed(1)}M</div>
+                  <div className="text-xs text-slate-500 mt-1">{t('Budget after:', 'Бюджет после:')} ${(d.budget/1e6).toFixed(1)}M</div>
                 </div>
               );
             })}
@@ -521,15 +530,15 @@ const ProjectReport = ({ data, onClose, onExport }) => {
         <div className="flex gap-3">
           <button onClick={onClose}
             className="flex-1 bg-slate-700 hover:bg-slate-600 text-white font-bold py-3 rounded-lg transition-all">
-            Back
+            {t('Back', 'Назад')}
           </button>
           <button onClick={onExport}
             className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-lg transition-all">
-            Export as JSON
+            {t('Export as JSON', 'Экспорт JSON')}
           </button>
           <button onClick={() => window.location.reload()}
             className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-lg transition-all">
-            Start New Project
+            {t('Start New Project', 'Начать новый проект')}
           </button>
         </div>
       </div>
