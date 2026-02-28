@@ -1,4 +1,7 @@
+import { useTranslation } from '../../i18n/I18nProvider';
+
 const RawSeismicSection = ({ data, processed }) => {
+  const { t } = useTranslation();
   if (!data) return null;
 
   const { traces, numTraces, numSamples, faultTrace, hasAmplitudeAnomaly } = data;
@@ -10,25 +13,28 @@ const RawSeismicSection = ({ data, processed }) => {
   return (
     <div className="bg-slate-900/50 rounded-lg p-4 border border-slate-700">
       <h4 className="font-bold text-sm mb-1 text-center text-blue-400">
-        {processed ? 'Processed Seismic Section' : 'Raw Field Seismic Section (Unprocessed)'}
+        {processed
+          ? t('Processed Seismic Section', 'Обработанный сейсмический разрез')
+          : t('Raw Field Seismic Section (Unprocessed)', 'Полевой сейсмический разрез (необработанный)')
+        }
       </h4>
       <p className="text-xs text-slate-400 text-center mb-3">
         {processed
-          ? 'Processed data with improved signal-to-noise and structural imaging'
-          : 'Review the raw seismic traces below. Can you identify structural features, reflectors, and potential anomalies?'
+          ? t('Processed data with improved signal-to-noise and structural imaging', 'Обработанные данные с улучшенным соотношением сигнал/шум и структурной визуализацией')
+          : t('Review the raw seismic traces below. Can you identify structural features, reflectors, and potential anomalies?', 'Изучите полевые сейсмические трассы. Можете ли вы определить структурные особенности, отражатели и аномалии?')
         }
       </p>
       <svg viewBox={`0 0 ${viewWidth} ${viewHeight}`} className="w-full rounded-lg border border-slate-700"
            style={{ maxHeight: '350px', background: '#0a0a1a' }}>
         {[0, 0.25, 0.5, 0.75, 1.0].map((frac, i) => (
           <text key={i} x="2" y={15 + frac * (viewHeight - 20)} fill="#4a5568" fontSize="7">
-            {Math.floor(frac * 4000)}m
+            {Math.floor(frac * 4000)}{t('m', 'м')}
           </text>
         ))}
 
-        {[0, 9, 19, 29].map((t, i) => (
-          <text key={i} x={traceSpacing * (t + 1)} y="10" fill="#4a5568" fontSize="7" textAnchor="middle">
-            {t + 1}
+        {[0, 9, 19, 29].map((tr, i) => (
+          <text key={i} x={traceSpacing * (tr + 1)} y="10" fill="#4a5568" fontSize="7" textAnchor="middle">
+            {tr + 1}
           </text>
         ))}
 
@@ -84,18 +90,18 @@ const RawSeismicSection = ({ data, processed }) => {
         )}
 
         <text x={viewWidth / 2} y={viewHeight - 3} textAnchor="middle" fill="#4a5568" fontSize="7">
-          Distance (traces)
+          {t('Distance (traces)', 'Расстояние (трассы)')}
         </text>
       </svg>
 
       {!processed && (
         <div className="mt-3 bg-slate-800/50 rounded p-3 border border-slate-600">
-          <div className="text-xs font-bold text-blue-400 mb-1">Reading Guide:</div>
+          <div className="text-xs font-bold text-blue-400 mb-1">{t('Reading Guide:', 'Руководство:')}</div>
           <div className="grid grid-cols-2 gap-2 text-xs text-slate-400">
-            <div>• Strong reflections = lithology changes</div>
-            <div>• Curved reflectors = structural folding</div>
-            <div>• Bright amplitudes = possible fluids</div>
-            <div>• Discontinuities = possible faults</div>
+            <div>• {t('Strong reflections = lithology changes', 'Сильные отражения = смена литологии')}</div>
+            <div>• {t('Curved reflectors = structural folding', 'Изогнутые отражатели = складчатость')}</div>
+            <div>• {t('Bright amplitudes = possible fluids', 'Яркие амплитуды = возможные флюиды')}</div>
+            <div>• {t('Discontinuities = possible faults', 'Разрывы = возможные разломы')}</div>
           </div>
         </div>
       )}

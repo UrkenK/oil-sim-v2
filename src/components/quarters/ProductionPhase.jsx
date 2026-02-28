@@ -117,6 +117,27 @@ const ProductionPhase = () => {
         <div className="text-xs text-slate-500">{t('Range:', 'Диапазон:')} $30–$130</div>
       </div>
 
+      {/* Reserve surprise & facility sizing issue */}
+      {projectData.facilitySizingIssue === 'oversized' && (
+        <div className="bg-yellow-900/20 border border-yellow-600/50 rounded-lg p-3 mb-4 text-sm text-yellow-300">
+          <span className="font-bold">{t('Oversized facilities', 'Избыточные объекты')}: </span>
+          {t('Actual reserves lower than estimated — excess processing capacity increases operating costs (OPEX +15%). Better appraisal data would have prevented this.', 'Фактические запасы ниже оценки — избыточные мощности увеличивают операционные расходы (OPEX +15%). Более качественная оценка помогла бы избежать этого.')}
+        </div>
+      )}
+      {projectData.facilitySizingIssue === 'undersized' && (
+        <div className="bg-red-900/20 border border-red-600/50 rounded-lg p-3 mb-4 text-sm text-red-300">
+          <span className="font-bold">{t('Undersized facilities', 'Недостаточные объекты')}: </span>
+          {t('Actual reserves higher than estimated — production capped at 80% of potential due to processing bottleneck. Consider facility upgrade.', 'Фактические запасы выше оценки — добыча ограничена 80% потенциала из-за узких мест. Рассмотрите модернизацию объектов.')}
+        </div>
+      )}
+      {projectData.reserveSurprise && Math.abs(projectData.reserveSurprise - 1) > 0.05 && (
+        <div className={`rounded-lg p-3 mb-4 text-sm border ${projectData.reserveSurprise > 1 ? 'bg-emerald-900/20 border-emerald-600/50 text-emerald-300' : 'bg-orange-900/20 border-orange-600/50 text-orange-300'}`}>
+          <span className="font-bold">{t('Reserve revision', 'Пересмотр запасов')}: </span>
+          {t(`Actual reserves ${projectData.reserveSurprise > 1 ? 'higher' : 'lower'} than P50 estimate by ${Math.abs(Math.round((projectData.reserveSurprise - 1) * 100))}% (${(projectData.actualReserves/1e6).toFixed(1)}M bbl vs ${(projectData.appraisalP50/1e6).toFixed(1)}M bbl estimated)`,
+             `Фактические запасы ${projectData.reserveSurprise > 1 ? 'выше' : 'ниже'} оценки P50 на ${Math.abs(Math.round((projectData.reserveSurprise - 1) * 100))}% (${(projectData.actualReserves/1e6).toFixed(1)}M бар факт vs ${(projectData.appraisalP50/1e6).toFixed(1)}M бар оценка)`)}
+        </div>
+      )}
+
       <h3 className="text-xl font-bold mb-2">
         {production.days >= PRODUCTION_LIMIT_DAYS ? t('Production Complete — 10 Year Summary', 'Добыча завершена — итоги за 10 лет') : t('Full Production Operations', 'Промышленная добыча')}
       </h3>

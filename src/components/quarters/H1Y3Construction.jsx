@@ -116,6 +116,16 @@ const H1Y3Construction = () => {
         );
       })()}
 
+      {/* FEED impact on construction costs */}
+      {feedCostMod !== 0 && (
+        <div className={`rounded-lg p-3 mb-4 border text-sm ${feedCostMod > 0 ? 'bg-yellow-900/20 border-yellow-600/50 text-yellow-300' : 'bg-emerald-900/20 border-emerald-600/50 text-emerald-300'}`}>
+          {feedCostMod > 0
+            ? t(`FEED impact: Desktop study adds +${(feedCostMod*100).toFixed(0)}% to all facility costs (poor planning → construction surprises)`, `Влияние FEED: кабинетное исследование добавляет +${(feedCostMod*100).toFixed(0)}% ко всем объектам (слабое планирование → непредвиденные расходы)`)
+            : t(`FEED impact: Full FEED saves ${Math.abs(feedCostMod*100).toFixed(0)}% on all facility costs (detailed planning → fewer surprises)`, `Влияние FEED: полный FEED экономит ${Math.abs(feedCostMod*100).toFixed(0)}% на всех объектах (детальное планирование → меньше сюрпризов)`)
+          }
+        </div>
+      )}
+
       {/* ===== PHASE 1: Well Drilling ===== */}
       {!projectData.wellsComplete && (
         <>

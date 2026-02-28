@@ -1,29 +1,36 @@
+import { useTranslation } from '../../i18n/I18nProvider';
+
 const GeologicalMap = ({ geoType }) => {
+  const { t } = useTranslation();
   if (!geoType) return null;
   const configs = {
     proven_basin: {
-      label: 'Proven Basin — Cross Section',
+      label: t('Proven Basin — Cross Section', 'Зрелый бассейн — разрез'),
       bgGradient: ['#1a2332', '#1e3a2f'],
       layers: [
-        { y: 20, h: 25, color: '#4a6741', label: 'Sedimentary Cover', opacity: 0.7 },
-        { y: 45, h: 20, color: '#8B7355', label: 'Reservoir Rock (Sandstone)', opacity: 0.8 },
-        { y: 65, h: 15, color: '#6B5B4F', label: 'Source Rock (Shale)', opacity: 0.7 },
-        { y: 80, h: 20, color: '#555555', label: 'Basement Rock', opacity: 0.6 },
+        { y: 20, h: 25, color: '#4a6741', label: t('Sedimentary Cover', 'Осадочный чехол'), opacity: 0.7 },
+        { y: 45, h: 20, color: '#8B7355', label: t('Reservoir Rock (Sandstone)', 'Коллектор (песчаник)'), opacity: 0.8 },
+        { y: 65, h: 15, color: '#6B5B4F', label: t('Source Rock (Shale)', 'Нефтематеринская порода (сланец)'), opacity: 0.7 },
+        { y: 80, h: 20, color: '#555555', label: t('Basement Rock', 'Фундамент'), opacity: 0.6 },
       ],
       trap: { type: 'anticline', x: 50, y: 42, rx: 28, ry: 12 },
       oilPocket: { x: 50, y: 46, rx: 18, ry: 6, color: '#2d5a1e' },
       faults: [],
-      wells: [{ x: 50, depth: 52, label: 'Target', status: 'proposed' }],
-      notes: ['Anticline trap clearly visible', 'Mature source rock confirmed', 'Existing wells nearby — low risk'],
+      wells: [{ x: 50, depth: 52, label: t('Target', 'Цель'), status: 'proposed' }],
+      notes: [
+        t('Anticline trap clearly visible', 'Антиклинальная ловушка хорошо видна'),
+        t('Mature source rock confirmed', 'Зрелая нефтематеринская порода подтверждена'),
+        t('Existing wells nearby — low risk', 'Есть скважины поблизости — низкий риск'),
+      ],
     },
     frontier_basin: {
-      label: 'Frontier Basin — Cross Section',
+      label: t('Frontier Basin — Cross Section', 'Новый бассейн — разрез'),
       bgGradient: ['#1a2332', '#2a1a1a'],
       layers: [
-        { y: 15, h: 30, color: '#5a6b55', label: 'Thick Sedimentary Sequence', opacity: 0.6 },
-        { y: 45, h: 18, color: '#7a6b50', label: 'Potential Reservoir', opacity: 0.5 },
-        { y: 63, h: 17, color: '#5a4a3a', label: 'Possible Source Rock', opacity: 0.4 },
-        { y: 80, h: 20, color: '#444444', label: 'Crystalline Basement', opacity: 0.6 },
+        { y: 15, h: 30, color: '#5a6b55', label: t('Thick Sedimentary Sequence', 'Мощная осадочная толща'), opacity: 0.6 },
+        { y: 45, h: 18, color: '#7a6b50', label: t('Potential Reservoir', 'Потенциальный коллектор'), opacity: 0.5 },
+        { y: 63, h: 17, color: '#5a4a3a', label: t('Possible Source Rock', 'Возможная нефтематеринская порода'), opacity: 0.4 },
+        { y: 80, h: 20, color: '#444444', label: t('Crystalline Basement', 'Кристаллический фундамент'), opacity: 0.6 },
       ],
       trap: { type: 'fault', x: 55, y: 44, rx: 20, ry: 10 },
       oilPocket: null,
@@ -31,34 +38,42 @@ const GeologicalMap = ({ geoType }) => {
         { x1: 38, y1: 20, x2: 45, y2: 85 },
         { x1: 68, y1: 25, x2: 72, y2: 80 },
       ],
-      wells: [{ x: 55, depth: 55, label: 'Target', status: 'proposed' }],
-      notes: ['Fault trap — seal uncertain', 'No nearby wells — unproven area', 'High reward if successful'],
+      wells: [{ x: 55, depth: 55, label: t('Target', 'Цель'), status: 'proposed' }],
+      notes: [
+        t('Fault trap — seal uncertain', 'Разломная ловушка — покрышка не определена'),
+        t('No nearby wells — unproven area', 'Нет скважин поблизости — неизученная зона'),
+        t('High reward if successful', 'Высокая отдача при успехе'),
+      ],
     },
     deepwater: {
-      label: 'Deepwater — Cross Section',
+      label: t('Deepwater — Cross Section', 'Глубоководный — разрез'),
       bgGradient: ['#0a1628', '#0a2035'],
       layers: [
-        { y: 5, h: 20, color: '#1a3a5a', label: 'Ocean Water (>500m)', opacity: 0.8 },
-        { y: 25, h: 15, color: '#3a5a4a', label: 'Seabed Sediment', opacity: 0.6 },
-        { y: 40, h: 22, color: '#6a5a3a', label: 'Turbidite Reservoir', opacity: 0.7 },
-        { y: 62, h: 15, color: '#5a4a3a', label: 'Pre-Salt Source Rock', opacity: 0.6 },
-        { y: 77, h: 23, color: '#888888', label: 'Salt Layer', opacity: 0.5 },
+        { y: 5, h: 20, color: '#1a3a5a', label: t('Ocean Water (>500m)', 'Океан (>500м)'), opacity: 0.8 },
+        { y: 25, h: 15, color: '#3a5a4a', label: t('Seabed Sediment', 'Донные отложения'), opacity: 0.6 },
+        { y: 40, h: 22, color: '#6a5a3a', label: t('Turbidite Reservoir', 'Турбидитовый коллектор'), opacity: 0.7 },
+        { y: 62, h: 15, color: '#5a4a3a', label: t('Pre-Salt Source Rock', 'Подсолевая нефтематеринская порода'), opacity: 0.6 },
+        { y: 77, h: 23, color: '#888888', label: t('Salt Layer', 'Соляной пласт'), opacity: 0.5 },
       ],
       trap: { type: 'stratigraphic', x: 50, y: 40, rx: 25, ry: 14 },
       oilPocket: { x: 50, y: 48, rx: 15, ry: 5, color: '#1a4a2a' },
       faults: [{ x1: 30, y1: 25, x2: 35, y2: 90 }],
-      wells: [{ x: 50, depth: 58, label: 'Subsea Target', status: 'proposed' }],
-      notes: ['Sub-salt reservoir — complex imaging', 'High pressure, high productivity', 'Requires FPSO or platform'],
+      wells: [{ x: 50, depth: 58, label: t('Subsea Target', 'Подводная цель'), status: 'proposed' }],
+      notes: [
+        t('Sub-salt reservoir — complex imaging', 'Подсолевой коллектор — сложная визуализация'),
+        t('High pressure, high productivity', 'Высокое давление, высокая продуктивность'),
+        t('Requires FPSO or platform', 'Требуется FPSO или платформа'),
+      ],
     },
     unconventional: {
-      label: 'Unconventional — Cross Section',
+      label: t('Unconventional — Cross Section', 'Нетрадиционный — разрез'),
       bgGradient: ['#1a2332', '#2a2020'],
       layers: [
-        { y: 20, h: 20, color: '#5a6050', label: 'Overburden', opacity: 0.6 },
-        { y: 40, h: 12, color: '#8a7a5a', label: 'Tight Sandstone', opacity: 0.7 },
-        { y: 52, h: 18, color: '#6a5540', label: 'Shale (Source + Reservoir)', opacity: 0.8 },
-        { y: 70, h: 10, color: '#7a6a4a', label: 'Tight Limestone', opacity: 0.5 },
-        { y: 80, h: 20, color: '#555555', label: 'Basement', opacity: 0.6 },
+        { y: 20, h: 20, color: '#5a6050', label: t('Overburden', 'Перекрывающая толща'), opacity: 0.6 },
+        { y: 40, h: 12, color: '#8a7a5a', label: t('Tight Sandstone', 'Плотный песчаник'), opacity: 0.7 },
+        { y: 52, h: 18, color: '#6a5540', label: t('Shale (Source + Reservoir)', 'Сланец (источник + коллектор)'), opacity: 0.8 },
+        { y: 70, h: 10, color: '#7a6a4a', label: t('Tight Limestone', 'Плотный известняк'), opacity: 0.5 },
+        { y: 80, h: 20, color: '#555555', label: t('Basement', 'Фундамент'), opacity: 0.6 },
       ],
       trap: null,
       oilPocket: null,
@@ -68,9 +83,13 @@ const GeologicalMap = ({ geoType }) => {
         { x1: 75, y1: 35, x2: 78, y2: 75 },
       ],
       wells: [
-        { x: 35, depth: 60, label: 'Horizontal', status: 'proposed', horizontal: true },
+        { x: 35, depth: 60, label: t('Horizontal', 'Горизонтальная'), status: 'proposed', horizontal: true },
       ],
-      notes: ['Oil trapped in shale pores — needs fracking', 'Many wells required for production', 'Fast decline rates'],
+      notes: [
+        t('Oil trapped in shale pores — needs fracking', 'Нефть в порах сланца — нужен ГРП'),
+        t('Many wells required for production', 'Много скважин для добычи'),
+        t('Fast decline rates', 'Быстрое падение дебита'),
+      ],
     },
   };
 
@@ -121,7 +140,7 @@ const GeologicalMap = ({ geoType }) => {
 
         {/* Legend markers */}
         {cfg.trap && (
-          <text x={cfg.trap.x} y={cfg.trap.y - cfg.trap.ry - 2} textAnchor="middle" fill="#fbbf24" fontSize="2.5" fontWeight="bold">Trap Structure</text>
+          <text x={cfg.trap.x} y={cfg.trap.y - cfg.trap.ry - 2} textAnchor="middle" fill="#fbbf24" fontSize="2.5" fontWeight="bold">{t('Trap Structure', 'Ловушка')}</text>
         )}
       </svg>
 

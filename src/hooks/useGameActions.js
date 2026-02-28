@@ -133,6 +133,8 @@ export const useGameActions = () => {
     }
     if (gateId === 'GATE_2') {
       let cost = applyGeoCost(COSTS.explorationWell, 'explorationWell');
+      const site = selectedDrillSite && DRILL_SITES[selectedDrillSite] ? DRILL_SITES[selectedDrillSite] : null;
+      if (site) cost *= site.costMult;
       if (hasRole('engineer')) {
         cost *= (1 - getRoleBonus('drillingCostReduction'));
       }
@@ -622,6 +624,12 @@ export const useGameActions = () => {
     const baseCost = COSTS.explorationWell;
     let cost = applyGeoCost(baseCost, 'explorationWell');
 
+    // Drill site cost multiplier
+    const siteData = selectedDrillSite && DRILL_SITES[selectedDrillSite] ? DRILL_SITES[selectedDrillSite] : null;
+    if (siteData) {
+      cost *= siteData.costMult;
+    }
+
     if (hasRole('engineer') && !alreadyPaid) {
       const reduction = getRoleBonus('drillingCostReduction');
       cost = cost * (1 - reduction);
@@ -640,10 +648,17 @@ export const useGameActions = () => {
 
     let prob = projectData.probabilityOfSuccess || calculateProbability();
 
-    if (selectedDrillSite && DRILL_SITES[selectedDrillSite]) {
-      const siteData = DRILL_SITES[selectedDrillSite];
+    if (siteData) {
       prob += siteData.probMod;
-      addNotification(t('Drilling at ' + siteData.label + ' (probability: ' + (siteData.probMod >= 0 ? '+' : '') + (siteData.probMod * 100).toFixed(0) + '%)', 'Бурение на ' + (siteData.labelRu || siteData.label) + ' (вероятность: ' + (siteData.probMod >= 0 ? '+' : '') + (siteData.probMod * 100).toFixed(0) + '%)'), 'info');
+      const costPct = siteData.costMult !== 1.0 ? `, ${t('cost', 'стоимость')} ×${siteData.costMult.toFixed(2)}` : '';
+      addNotification(t('Drilling at ' + siteData.label + ' (probability: ' + (siteData.probMod >= 0 ? '+' : '') + (siteData.probMod * 100).toFixed(0) + '%' + costPct + ')', 'Бурение на ' + (siteData.labelRu || siteData.label) + ' (вероятность: ' + (siteData.probMod >= 0 ? '+' : '') + (siteData.probMod * 100).toFixed(0) + '%' + costPct + ')'), 'info');
+      // Drill site schedule delay
+      if (siteData.timeMo > 0) {
+        setProjectData(prev => ({
+          ...prev,
+          delays: [...(prev.delays || []), { phase: 'Q4_Y1', months: siteData.timeMo, reason: `Drill site ${selectedDrillSite} (deeper target)`, reasonRu: `Участок ${selectedDrillSite} (глубокая цель)` }],
+        }));
+      }
     }
 
     if (hasRole('geologist')) {
@@ -680,7 +695,8 @@ export const useGameActions = () => {
       const minReserves = geo ? geo.reserveRangeMin : 10000000;
       const maxReserves = geo ? geo.reserveRangeMax : 60000000;
       const blockMult = projectData.blockReserveMultiplier || 1.0;
-      let reserves = Math.floor(Math.random() * (maxReserves - minReserves) + minReserves) * blockMult;
+      const siteMult = siteData ? siteData.reserveMult : 1.0;
+      let reserves = Math.floor(Math.random() * (maxReserves - minReserves) + minReserves) * blockMult * siteMult;
 
       if (hasRole('geologist')) {
         const accuracyBonus = getRoleBonus('reserveAccuracy');
@@ -806,6 +822,7 @@ export const useGameActions = () => {
       appraisalP10: p10,
       appraisalP50: p50,
       appraisalP90: p90,
+      appraisalUncertaintyRange: range,
     }));
 
     addNotification(t(`Appraisal complete: ${strat.name} (${strat.wells} wells). Reserves refined to ${(p50/1e6).toFixed(1)}M bbl (P10: ${(p10/1e6).toFixed(1)}M, P90: ${(p90/1e6).toFixed(1)}M)`, `Оценка завершена: ${strat.name} (${strat.wells} скважин). Запасы уточнены до ${(p50/1e6).toFixed(1)}M бар (P10: ${(p10/1e6).toFixed(1)}M, P90: ${(p90/1e6).toFixed(1)}M)`), 'success');
@@ -1398,6 +1415,10 @@ export const useGameActions = () => {
     const baseCost = COSTS.explorationWell;
     let cost = applyGeoCost(baseCost, 'explorationWell');
 
+    // Drill site cost multiplier
+    const siteData2 = selectedDrillSite && DRILL_SITES[selectedDrillSite] ? DRILL_SITES[selectedDrillSite] : null;
+    if (siteData2) cost *= siteData2.costMult;
+
     if (hasRole('engineer')) {
       const reduction = getRoleBonus('drillingCostReduction');
       cost = cost * (1 - reduction);
@@ -1808,6 +1829,51 @@ export const useGameActions = () => {
         }
 
         addNotification(t(`FID approved: ${concept.name} + ${execution.name} + ${financing.name}`, `FID утверждён: ${concept.name} + ${execution.name} + ${financing.name}`), 'success');
+      }
+
+      // === GATE_5: Reserve surprise based on appraisal uncertainty ===
+      if (currentQuarter.gate === 'GATE_5') {
+        const range = projectData.appraisalUncertaintyRange || 0.15;
+        const surprise = 1 + (Math.random() * 2 - 1) * range; // 1 ± range
+        const p50 = projectData.reserveEstimate;
+        const actualReserves = Math.floor(p50 * surprise);
+        const pctDiff = Math.round((surprise - 1) * 100);
+
+        setProjectData(prev => ({
+          ...prev,
+          actualReserves,
+          reserveSurprise: surprise,
+        }));
+
+        if (Math.abs(pctDiff) <= 5) {
+          addNotification(t(`Production data confirms reserves: ${(actualReserves/1e6).toFixed(1)}M bbl (within estimates)`, `Промысловые данные подтверждают запасы: ${(actualReserves/1e6).toFixed(1)}M бар (в пределах оценки)`), 'success');
+        } else if (pctDiff > 5) {
+          addNotification(t(`Reserve upside! Actual: ${(actualReserves/1e6).toFixed(1)}M bbl (+${pctDiff}% vs estimate)`, `Запасы выше ожиданий! Факт: ${(actualReserves/1e6).toFixed(1)}M бар (+${pctDiff}% от оценки)`), 'success');
+        } else {
+          addNotification(t(`Reserve downside! Actual: ${(actualReserves/1e6).toFixed(1)}M bbl (${pctDiff}% vs estimate)`, `Запасы ниже ожиданий! Факт: ${(actualReserves/1e6).toFixed(1)}M бар (${pctDiff}% от оценки)`), 'error');
+        }
+
+        // Facility sizing mismatch effects
+        const ratio = actualReserves / p50;
+        if (ratio < 0.80) {
+          // Oversized facilities — paying for capacity you don't need
+          const opexPenalty = 0.15;
+          setProjectData(prev => ({
+            ...prev,
+            facilityOpexModifier: (prev.facilityOpexModifier || 0) + opexPenalty,
+            facilitySizingIssue: 'oversized',
+          }));
+          addNotification(t(`Facilities oversized for actual reserves — OPEX +${(opexPenalty*100).toFixed(0)}% (excess capacity)`, `Объекты избыточны для фактических запасов — OPEX +${(opexPenalty*100).toFixed(0)}% (лишние мощности)`), 'warning');
+        } else if (ratio > 1.20) {
+          // Undersized facilities — production bottleneck
+          const prodPenalty = -0.20;
+          setProjectData(prev => ({
+            ...prev,
+            facilityProductionModifier: (prev.facilityProductionModifier || 0) + prodPenalty,
+            facilitySizingIssue: 'undersized',
+          }));
+          addNotification(t(`Facilities undersized! Production capped at 80% of potential — consider facility upgrade`, `Объекты недостаточны! Добыча ограничена 80% потенциала — рассмотрите модернизацию`), 'warning');
+        }
       }
 
       const currentGateId = currentQuarter.gate;
