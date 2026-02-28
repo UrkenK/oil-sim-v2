@@ -1051,18 +1051,29 @@ export const useGameActions = () => {
     setBudget(prev => prev - wellCost);
     setTotalSpent(prev => prev + wellCost);
     setWells(prev => ({ ...prev, production: plan.wellCount }));
-    setProjectData(prev => ({ ...prev, wellsComplete: true }));
+    setProjectData(prev => ({ ...prev, wellsComplete: true, wellDrillingCost: wellCost }));
 
     // Generate individual wells if detailed mode is on
     if (projectData.detailedWellMode) {
       const geo = getGeoCharacteristics();
-      const newWells = generateIndividualWells(plan.wellCount, geo, zoneAlloc);
+      const uncertainty = projectData.appraisalUncertaintyRange || 0.15;
+      const newWells = generateIndividualWells(plan.wellCount, geo, zoneAlloc, uncertainty);
       setIndividualWells(newWells);
       const ipRange = newWells.map(w => w.ip);
       addNotification(
         t(`${plan.wellCount} wells drilled. IP range: ${Math.min(...ipRange).toLocaleString()}-${Math.max(...ipRange).toLocaleString()} bpd`, `${plan.wellCount} скважин пробурено. Диапазон дебитов: ${Math.min(...ipRange).toLocaleString()}-${Math.max(...ipRange).toLocaleString()} бар/сут`),
         'success'
       );
+      // Notify about substandard wells
+      const badWells = newWells.filter(w => w.substandard);
+      if (badWells.length > 0) {
+        const names = badWells.map(w => w.id).join(', ');
+        addNotification(
+          t(`Warning: ${badWells.length} well(s) substandard (${names}). Actual IP below expectations.`,
+            `Внимание: ${badWells.length} скважин(а) ниже ожиданий (${names}). Фактический дебит ниже прогноза.`),
+          'warning'
+        );
+      }
     }
 
     addNotification(t(`Well drilling complete! ${plan.wellCount} production wells ($${(wellCost/1e6).toFixed(1)}M)`, `Бурение завершено! ${plan.wellCount} добывающих скважин ($${(wellCost/1e6).toFixed(1)}M)`), 'success');

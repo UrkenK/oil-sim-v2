@@ -33,6 +33,12 @@ const H2Y2Development = () => {
   const totalPlaced = Object.values(zoneAlloc).reduce((s, n) => s + n, 0);
   const remaining = plan ? plan.wellCount - totalPlaced : 0;
 
+  // Running cost total based on zone allocation
+  const zoneDrillCost = Object.entries(zoneAlloc).reduce((sum, [zoneId, count]) => {
+    if (!count) return sum;
+    return sum + count * COSTS.developmentWell * (WELL_ZONES[zoneId]?.costMultiplier || 1.0);
+  }, 0);
+
   const geo = useMemo(() => {
     try { return getGeoCharacteristics(); } catch { return null; }
   }, [getGeoCharacteristics]);
@@ -248,6 +254,14 @@ const H2Y2Development = () => {
                 <div className={`text-center font-bold text-sm py-1 ${remaining > 0 ? 'text-yellow-400' : 'text-emerald-400'}`}>
                   {remaining > 0 ? t(`${remaining} wells remaining`, `Осталось скважин: ${remaining}`) : t('All wells placed', 'Все скважины размещены')}
                 </div>
+                {totalPlaced > 0 && (
+                  <div className="text-xs text-center mt-1 text-slate-500">
+                    {t('Drilling:', 'Бурение:')} ${(zoneDrillCost/1e6).toFixed(1)}M + {t('Facilities:', 'Обустройство:')} ${(COSTS.facility/1e6).toFixed(0)}M = <span className="text-orange-400 font-bold">${((zoneDrillCost + COSTS.facility)/1e6).toFixed(1)}M</span>
+                    {zoneDrillCost < totalPlaced * COSTS.developmentWell && (
+                      <span className="text-emerald-400 ml-1">({t('saving', 'экономия')} ${((totalPlaced * COSTS.developmentWell - zoneDrillCost)/1e6).toFixed(1)}M)</span>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
 
@@ -277,20 +291,80 @@ const H2Y2Development = () => {
         </div>
       )}
 
-      {/* Step 3: Placement summary (after confirmed) */}
+      {/* Step 3: Placement summary with cost breakdown (after confirmed) */}
       {plan && placementDone && (
         <div className="mt-4 bg-slate-900/50 rounded-lg p-4 border border-slate-700">
-          <div className="flex items-center gap-2 mb-2">
+          <div className="flex items-center gap-2 mb-3">
             <span className="font-bold text-sm text-blue-400">{t('Well Placement:', 'Размещение скважин:')}</span>
             <span className="text-sm text-slate-300">
-              {projectData.wellPlacementMode === 'auto' ? t('Automatic', 'Автоматическое') : t('Manual', 'Ручное') + ' — ' +
-                Object.entries(projectData.wellZoneAllocation || {})
-                  .filter(([, n]) => n > 0)
-                  .map(([z, n]) => `${ts(WELL_ZONES[z], 'name')}: ${n}`)
-                  .join(', ')
-              }
+              {projectData.wellPlacementMode === 'auto' ? t('Automatic', 'Автоматическое') : t('Manual', 'Ручное')}
             </span>
           </div>
+
+          {projectData.wellPlacementMode === 'manual' && projectData.wellZoneAllocation && (() => {
+            const alloc = projectData.wellZoneAllocation;
+            const zones = Object.entries(alloc).filter(([, n]) => n > 0);
+            const wellTotal = zones.reduce((sum, [zoneId, count]) =>
+              sum + count * COSTS.developmentWell * (WELL_ZONES[zoneId]?.costMultiplier || 1.0), 0);
+            const uniformTotal = plan.wellCount * COSTS.developmentWell;
+            const saving = uniformTotal - wellTotal;
+            const totalCapex = wellTotal + COSTS.facility;
+            return (
+              <div>
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="text-slate-500 text-xs">
+                      <th className="text-left py-1 font-normal">{t('Zone', 'Зона')}</th>
+                      <th className="text-center py-1 font-normal">{t('Wells', 'Скв.')}</th>
+                      <th className="text-center py-1 font-normal">{t('Cost mult', 'Множитель')}</th>
+                      <th className="text-right py-1 font-normal">{t('Per well', 'За скв.')}</th>
+                      <th className="text-right py-1 font-normal">{t('Subtotal', 'Итого')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {zones.map(([zoneId, count]) => {
+                      const zone = WELL_ZONES[zoneId];
+                      const mult = zone?.costMultiplier || 1.0;
+                      const perWell = COSTS.developmentWell * mult;
+                      const subtotal = count * perWell;
+                      return (
+                        <tr key={zoneId} className="border-t border-slate-700/50">
+                          <td className="py-1.5" style={{ color: zone?.color }}>{ts(zone, 'name')}</td>
+                          <td className="text-center py-1.5">{count}</td>
+                          <td className="text-center py-1.5 text-slate-400">×{mult.toFixed(2)}</td>
+                          <td className="text-right py-1.5 text-slate-400">${(perWell/1e6).toFixed(1)}M</td>
+                          <td className="text-right py-1.5">${(subtotal/1e6).toFixed(1)}M</td>
+                        </tr>
+                      );
+                    })}
+                    <tr className="border-t border-slate-600">
+                      <td className="py-1.5 text-slate-400" colSpan="4">{t('Drilling subtotal', 'Итого бурение')}</td>
+                      <td className="text-right py-1.5 font-bold">${(wellTotal/1e6).toFixed(1)}M</td>
+                    </tr>
+                    <tr className="border-t border-slate-700/50">
+                      <td className="py-1.5 text-slate-400" colSpan="4">{t('Facilities', 'Обустройство')}</td>
+                      <td className="text-right py-1.5">${(COSTS.facility/1e6).toFixed(1)}M</td>
+                    </tr>
+                    <tr className="border-t border-slate-600 font-bold">
+                      <td className="py-1.5" colSpan="4">{t('Total CAPEX', 'Итого CAPEX')}</td>
+                      <td className="text-right py-1.5 text-orange-400">${(totalCapex/1e6).toFixed(1)}M</td>
+                    </tr>
+                  </tbody>
+                </table>
+                {saving > 0.01 && (
+                  <div className="text-xs text-emerald-400 mt-2 text-right">
+                    {t(`Saving $${(saving/1e6).toFixed(1)}M vs uniform well cost`, `Экономия $${(saving/1e6).toFixed(1)}M по сравнению с равномерной стоимостью`)}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+
+          {projectData.wellPlacementMode === 'auto' && (
+            <div className="text-sm text-slate-400">
+              {plan.wellCount} {t('wells', 'скважин')} × ${(COSTS.developmentWell/1e6).toFixed(0)}M + {t('Facilities', 'Обустройство')} ${(COSTS.facility/1e6).toFixed(0)}M = <span className="text-orange-400 font-bold">${(plan.estimatedCost/1e6).toFixed(1)}M</span>
+            </div>
+          )}
         </div>
       )}
 

@@ -399,10 +399,12 @@ const ProductionPhase = () => {
               const isDown = ['workover', 'stimulation', 'repair'].includes(well.status);
               const isDead = ['failed', 'abandoned'].includes(well.status);
 
-              const borderColor = isActive ? 'border-emerald-600' :
+              const borderColor = well.substandard ? 'border-orange-600' :
+                isActive ? 'border-emerald-600' :
                 isShutIn ? 'border-yellow-600' :
                 isDown ? 'border-blue-600' : 'border-red-600';
-              const bgColor = isActive ? 'bg-emerald-900/20' :
+              const bgColor = well.substandard ? 'bg-orange-900/20' :
+                isActive ? 'bg-emerald-900/20' :
                 isShutIn ? 'bg-yellow-900/20' :
                 isDown ? 'bg-blue-900/20' : 'bg-red-900/20';
 
@@ -410,18 +412,37 @@ const ProductionPhase = () => {
                 <div key={well.id} className={`rounded-lg p-3 border ${borderColor} ${bgColor} ${isDead ? 'opacity-50' : ''}`}>
                   <div className="flex justify-between items-start mb-1">
                     <div className="font-bold text-sm">{well.name}</div>
-                    <span className={`text-[10px] px-1.5 py-0.5 rounded ${
-                      isActive ? 'bg-emerald-700 text-emerald-200' :
-                      isShutIn ? 'bg-yellow-700 text-yellow-200' :
-                      isDown ? 'bg-blue-700 text-blue-200' :
-                      'bg-red-700 text-red-200'
-                    }`}>
-                      {well.status.replace('_', ' ')}
-                    </span>
+                    <div className="flex gap-1 items-center">
+                      {well.substandard && (
+                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-orange-700 text-orange-200">
+                          {t('substandard', 'проблемная')}
+                        </span>
+                      )}
+                      <span className={`text-[10px] px-1.5 py-0.5 rounded ${
+                        isActive ? 'bg-emerald-700 text-emerald-200' :
+                        isShutIn ? 'bg-yellow-700 text-yellow-200' :
+                        isDown ? 'bg-blue-700 text-blue-200' :
+                        'bg-red-700 text-red-200'
+                      }`}>
+                        {well.status.replace('_', ' ')}
+                      </span>
+                    </div>
                   </div>
 
+                  {/* Substandard reason */}
+                  {well.substandard && (
+                    <div className="text-[10px] text-orange-400 mb-1">
+                      {t(well.substandardReason, well.substandardReasonRu)}
+                      {well.expectedIP && (
+                        <span className="text-slate-500 ml-1">
+                          ({t('expected', 'ожидалось')} {well.expectedIP.toLocaleString()} bpd)
+                        </span>
+                      )}
+                    </div>
+                  )}
+
                   {/* Production */}
-                  <div className="text-lg font-bold text-emerald-400">
+                  <div className={`text-lg font-bold ${well.substandard ? 'text-orange-400' : 'text-emerald-400'}`}>
                     {(well.dailyProduction || 0).toLocaleString()} <span className="text-xs font-normal text-slate-400">bpd</span>
                   </div>
                   <div className="text-[10px] text-slate-500">

@@ -311,30 +311,84 @@ const H1Y3Construction = () => {
             </p>
           </div>
 
-          {/* Running Total Bar */}
-          <div className="bg-slate-900/50 rounded-lg p-3 border border-slate-600 sticky top-0 z-10">
-            <div className="grid grid-cols-3 gap-4 text-center">
-              <div>
-                <div className="text-xs text-slate-400">{t('Facility CAPEX', 'CAPEX объектов')}</div>
-                <div className="text-lg font-bold text-orange-400">${(totalFacilityCAPEX/1e6).toFixed(1)}M</div>
-              </div>
-              <div>
-                <div className="text-xs text-slate-400">{t('OPEX Impact', 'Влияние на OPEX')}</div>
-                <div className={`text-lg font-bold ${combinedOpexMod < 0 ? 'text-emerald-400' : combinedOpexMod > 0 ? 'text-red-400' : 'text-slate-400'}`}>
-                  {combinedOpexMod >= 0 ? '+' : ''}{(combinedOpexMod * 100).toFixed(0)}%
+          {/* Running Total Bar with Budget Waterfall */}
+          {(() => {
+            const drillCost = projectData.wellDrillingCost || wellCost;
+            const budgetBeforeWells = budget + drillCost;
+            const budgetAfter = budget - totalFacilityCAPEX;
+            const isDeficit = budgetAfter < 0;
+            const baseMonthlyOPEX = COSTS.dailyOPEX * 30;
+            const opexDelta = baseMonthlyOPEX * combinedOpexMod;
+            const baseProd = plan.estimatedProduction;
+            const prodDelta = Math.round(baseProd * combinedProdMod);
+            const totalPhase7 = drillCost + totalFacilityCAPEX;
+            const spentPct = Math.min(100, (totalPhase7 / Math.max(budgetBeforeWells, 1)) * 100);
+            return (
+              <div className={`rounded-lg p-3 border sticky top-0 z-10 ${isDeficit ? 'bg-red-900/30 border-red-600' : 'bg-slate-900/50 border-slate-600'}`}>
+                {/* Budget waterfall */}
+                <div className="space-y-1 text-xs mb-2">
+                  <div className="flex justify-between">
+                    <span className="text-slate-400">{t('Budget at phase start:', 'Бюджет на начало фазы:')}</span>
+                    <span className="text-slate-300">${(budgetBeforeWells/1e6).toFixed(1)}M</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-slate-400">{t(`Well drilling (${plan.wellCount} wells):`, `Бурение скважин (${plan.wellCount} шт.):`)}</span>
+                    <span className="text-red-400">-${(drillCost/1e6).toFixed(1)}M</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-slate-400">{t('Facilities selected:', 'Выбранные объекты:')}</span>
+                    <span className="text-orange-400">-${(totalFacilityCAPEX/1e6).toFixed(1)}M</span>
+                  </div>
+                  <div className="border-t border-slate-600 pt-1 flex justify-between font-bold">
+                    <span className={isDeficit ? 'text-red-400' : 'text-slate-200'}>{isDeficit ? t('Deficit:', 'Дефицит:') : t('Remaining:', 'Остаток:')}</span>
+                    <span className={isDeficit ? 'text-red-400' : 'text-emerald-400'}>${(budgetAfter/1e6).toFixed(1)}M</span>
+                  </div>
+                </div>
+
+                {/* Visual bar: total phase 7 spend vs budget */}
+                <div className="w-full bg-slate-700 rounded-full h-2 mb-1">
+                  {(() => {
+                    const drillPct = Math.min(100, (drillCost / Math.max(budgetBeforeWells, 1)) * 100);
+                    const facPct = Math.min(100 - drillPct, (totalFacilityCAPEX / Math.max(budgetBeforeWells, 1)) * 100);
+                    return (
+                      <>
+                        <div className="h-full rounded-l-full bg-blue-500 float-left" style={{ width: `${drillPct}%` }} title={t('Wells', 'Скважины')} />
+                        <div className={`h-full ${isDeficit ? 'bg-red-500' : 'bg-orange-500'} float-left ${facPct + drillPct >= 99 ? 'rounded-r-full' : ''}`} style={{ width: `${facPct}%` }} title={t('Facilities', 'Объекты')} />
+                      </>
+                    );
+                  })()}
+                </div>
+                <div className="flex gap-3 text-[10px] text-slate-500 mb-2">
+                  <span><span className="inline-block w-2 h-2 rounded-full bg-blue-500 mr-1" />{t('Wells', 'Скважины')}</span>
+                  <span><span className={`inline-block w-2 h-2 rounded-full ${isDeficit ? 'bg-red-500' : 'bg-orange-500'} mr-1`} />{t('Facilities', 'Объекты')}</span>
+                </div>
+
+                {isDeficit && (
+                  <div className="text-xs text-red-400 font-bold mb-2">
+                    {t(`Financing required: $${(Math.abs(budgetAfter)/1e6).toFixed(1)}M`, `Требуется финансирование: $${(Math.abs(budgetAfter)/1e6).toFixed(1)}M`)}
+                  </div>
+                )}
+
+                {/* OPEX + Production impact */}
+                <div className="grid grid-cols-2 gap-3 text-center border-t border-slate-700 pt-2">
+                  <div>
+                    <div className="text-[10px] text-slate-500">{t('OPEX impact', 'Влияние на OPEX')}</div>
+                    <div className={`text-sm font-bold ${combinedOpexMod < 0 ? 'text-emerald-400' : combinedOpexMod > 0 ? 'text-red-400' : 'text-slate-400'}`}>
+                      {combinedOpexMod >= 0 ? '+' : ''}{(combinedOpexMod * 100).toFixed(0)}%
+                      {opexDelta !== 0 && <span className="text-[10px] font-normal ml-1">({opexDelta < 0 ? '' : '+'}{(opexDelta/1e3).toFixed(0)}K/{t('mo', 'мес')})</span>}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-[10px] text-slate-500">{t('Production impact', 'Влияние на добычу')}</div>
+                    <div className={`text-sm font-bold ${combinedProdMod > 0 ? 'text-emerald-400' : combinedProdMod < 0 ? 'text-red-400' : 'text-slate-400'}`}>
+                      {combinedProdMod >= 0 ? '+' : ''}{(combinedProdMod * 100).toFixed(0)}%
+                      {prodDelta !== 0 && <span className="text-[10px] font-normal ml-1">({prodDelta > 0 ? '+' : ''}{prodDelta.toLocaleString()} bpd)</span>}
+                    </div>
+                  </div>
                 </div>
               </div>
-              <div>
-                <div className="text-xs text-slate-400">{t('Production Impact', 'Влияние на добычу')}</div>
-                <div className={`text-lg font-bold ${combinedProdMod > 0 ? 'text-emerald-400' : combinedProdMod < 0 ? 'text-red-400' : 'text-slate-400'}`}>
-                  {combinedProdMod >= 0 ? '+' : ''}{(combinedProdMod * 100).toFixed(0)}%
-                </div>
-              </div>
-            </div>
-            <div className="text-xs text-slate-500 text-center mt-1">
-              {t('Budget remaining:', 'Остаток бюджета:')} ${(budget/1e6).toFixed(1)}M
-            </div>
-          </div>
+            );
+          })()}
 
           {/* Facility Cards */}
           {facilityEntries.map(([facilityId, facility]) => {
