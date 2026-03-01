@@ -84,54 +84,110 @@ export const SEISMIC_PACKAGES = {
 };
 
 export const SEISMIC_ACQUISITION_MESSAGES = {
-  basic_2d: [
-    'Deploying geophone lines...',
-    'Vibroseis trucks in position...',
-    'Recording 2D seismic lines...',
-    'Shot points 1-50 acquired...',
-    'Shot points 51-100 acquired...',
-    'Rolling receivers to next line...',
-    'Recording cross-lines...',
-    'Field QC checks in progress...',
-    'Final shots recorded...',
-    'Demobilizing equipment...'
-  ],
-  standard_3d: [
-    'Deploying 3D receiver grid...',
-    'Source lines positioned...',
-    'Acquiring first swath...',
-    'Swath 2 of 8 complete...',
-    'Midpoint fold building up...',
-    'Swath 5 of 8 — good data quality...',
-    'Infill shots for coverage gaps...',
-    'Final swath recording...',
-    'Field brute stack QC passed...',
-    'Acquisition complete — demobilizing...'
-  ],
-  high_resolution_3d: [
-    'Deploying dense receiver arrays...',
-    'High-density source grid active...',
-    'Multi-component recording started...',
-    'Continuous recording — swath 1...',
-    'Real-time noise monitoring active...',
-    'Swath 4 of 10 — excellent S/N ratio...',
-    'Acquiring high-fold coverage zones...',
-    'Infill acquisition for imaging gaps...',
-    'Final swath — full fold achieved...',
-    'Dense 3D acquisition complete...'
-  ],
-  premium_3d: [
-    'Deploying ultra-dense nodal array...',
-    'Broadband source activation...',
-    'Simultaneous source recording...',
-    'Multi-azimuth acquisition swath 1...',
-    'Continuous recording — all nodes active...',
-    'Real-time processing QC ongoing...',
-    'Acquiring far-offset data for AVO...',
-    'Broadband frequency sweep complete...',
-    'Full-azimuth coverage achieved...',
-    'Premium acquisition complete — all nodes recovered...'
-  ]
+  basic_2d: {
+    en: [
+      'Deploying geophone lines',
+      'Vibroseis trucks in position',
+      'Recording 2D seismic lines',
+      'Shot points 1-50 acquired',
+      'Shot points 51-100 acquired',
+      'Rolling receivers to next line',
+      'Recording cross-lines',
+      'Field QC checks in progress',
+      'Final shots recorded',
+      'Demobilizing equipment',
+    ],
+    ru: [
+      'Развёртывание геофонных линий',
+      'Вибросейсмические грузовики на позиции',
+      'Запись 2D сейсмических профилей',
+      'Пункты взрыва 1-50 записаны',
+      'Пункты взрыва 51-100 записаны',
+      'Перестановка приёмников на следующую линию',
+      'Запись поперечных профилей',
+      'Полевой контроль качества',
+      'Последние записи завершены',
+      'Демобилизация оборудования',
+    ],
+  },
+  standard_3d: {
+    en: [
+      'Deploying 3D receiver grid',
+      'Source lines positioned',
+      'Acquiring first swath',
+      'Swath 2 of 8 complete',
+      'Midpoint fold building up',
+      'Swath 5 of 8 — good data quality',
+      'Infill shots for coverage gaps',
+      'Final swath recording',
+      'Field brute stack QC passed',
+      'Acquisition complete — demobilizing',
+    ],
+    ru: [
+      'Развёртывание 3D сети приёмников',
+      'Линии источников на позиции',
+      'Запись первого свипа',
+      'Свип 2 из 8 завершён',
+      'Наращивание кратности',
+      'Свип 5 из 8 — хорошее качество',
+      'Дополнительные записи для покрытия',
+      'Запись последнего свипа',
+      'Полевой контроль суммирования пройден',
+      'Съёмка завершена — демобилизация',
+    ],
+  },
+  high_resolution_3d: {
+    en: [
+      'Deploying dense receiver arrays',
+      'High-density source grid active',
+      'Multi-component recording started',
+      'Continuous recording — swath 1',
+      'Real-time noise monitoring active',
+      'Swath 4 of 10 — excellent S/N ratio',
+      'Acquiring high-fold coverage zones',
+      'Infill acquisition for imaging gaps',
+      'Final swath — full fold achieved',
+      'Dense 3D acquisition complete',
+    ],
+    ru: [
+      'Развёртывание плотных приёмных групп',
+      'Сетка источников высокой плотности активна',
+      'Многокомпонентная запись начата',
+      'Непрерывная запись — свип 1',
+      'Мониторинг шумов в реальном времени',
+      'Свип 4 из 10 — отличное С/Ш',
+      'Запись зон высокой кратности',
+      'Дозапись для устранения пробелов',
+      'Последний свип — полная кратность',
+      'Плотная 3D съёмка завершена',
+    ],
+  },
+  premium_3d: {
+    en: [
+      'Deploying ultra-dense nodal array',
+      'Broadband source activation',
+      'Simultaneous source recording',
+      'Multi-azimuth acquisition swath 1',
+      'Continuous recording — all nodes active',
+      'Real-time processing QC ongoing',
+      'Acquiring far-offset data for AVO',
+      'Broadband frequency sweep complete',
+      'Full-azimuth coverage achieved',
+      'Premium acquisition complete — all nodes recovered',
+    ],
+    ru: [
+      'Развёртывание сверхплотной нодальной сети',
+      'Активация широкополосного источника',
+      'Одновременная запись нескольких источников',
+      'Мультиазимутальная съёмка — свип 1',
+      'Непрерывная запись — все узлы активны',
+      'Контроль качества обработки в реальном времени',
+      'Запись дальних выносов для AVO',
+      'Широкополосная развёртка завершена',
+      'Полное азимутальное покрытие достигнуто',
+      'Премиум-съёмка завершена — все узлы собраны',
+    ],
+  },
 };
 
 export const PROCESSING_WORKFLOWS = {
@@ -145,13 +201,21 @@ export const PROCESSING_WORKFLOWS = {
     timeCostRu: 'Быстро',
     qualityMultiplier: 1.0,
     messages: [
-      'Applying geometry and trace headers...',
-      'Noise attenuation and filtering...',
-      'Velocity analysis (every 500m)...',
-      'NMO correction and stack...',
-      'Post-stack time migration...',
-      'Generating final stack volume...'
-    ]
+      'Applying geometry and trace headers',
+      'Noise attenuation and filtering',
+      'Velocity analysis (every 500m)',
+      'NMO correction and stack',
+      'Post-stack time migration',
+      'Generating final stack volume',
+    ],
+    messagesRu: [
+      'Присвоение геометрии и заголовков трасс',
+      'Подавление шумов и фильтрация',
+      'Скоростной анализ (каждые 500 м)',
+      'НМО-коррекция и суммирование',
+      'Постстековая временная миграция',
+      'Формирование итогового куба',
+    ],
   },
   advanced: {
     name: 'Advanced Processing',
@@ -163,13 +227,21 @@ export const PROCESSING_WORKFLOWS = {
     timeCostRu: 'Умеренно',
     qualityMultiplier: 1.1,
     messages: [
-      'Surface-consistent amplitude correction...',
-      'Multi-channel noise attenuation...',
-      'Dense velocity analysis (every 250m)...',
-      'Residual statics computation...',
-      'Pre-stack time migration (PSTM)...',
-      'Gather conditioning and AVO-friendly output...'
-    ]
+      'Surface-consistent amplitude correction',
+      'Multi-channel noise attenuation',
+      'Dense velocity analysis (every 250m)',
+      'Residual statics computation',
+      'Pre-stack time migration (PSTM)',
+      'Gather conditioning and AVO-friendly output',
+    ],
+    messagesRu: [
+      'Поверхностно-согласованная коррекция амплитуд',
+      'Многоканальное подавление шумов',
+      'Детальный скоростной анализ (каждые 250 м)',
+      'Расчёт остаточных статических поправок',
+      'Престековая временная миграция (PSTM)',
+      'Кондиционирование сборок и AVO-выход',
+    ],
   },
   psdm: {
     name: 'Pre-Stack Depth Migration (PSDM)',
@@ -181,14 +253,23 @@ export const PROCESSING_WORKFLOWS = {
     timeCostRu: 'Медленно',
     qualityMultiplier: 1.2,
     messages: [
-      'Building initial velocity model...',
-      'Tomographic velocity updates (iteration 1)...',
-      'Tomographic velocity updates (iteration 2)...',
-      'Anisotropy parameter estimation...',
-      'Full pre-stack depth migration...',
-      'Residual moveout analysis and final model...',
-      'Depth-converted output volumes...'
-    ]
+      'Building initial velocity model',
+      'Tomographic velocity updates (iteration 1)',
+      'Tomographic velocity updates (iteration 2)',
+      'Anisotropy parameter estimation',
+      'Full pre-stack depth migration',
+      'Residual moveout analysis and final model',
+      'Depth-converted output volumes',
+    ],
+    messagesRu: [
+      'Построение начальной скоростной модели',
+      'Томографическое обновление скоростей (итерация 1)',
+      'Томографическое обновление скоростей (итерация 2)',
+      'Оценка параметров анизотропии',
+      'Полная престековая глубинная миграция',
+      'Анализ остаточных кинематических поправок',
+      'Формирование глубинных кубов',
+    ],
   }
 };
 
@@ -250,12 +331,16 @@ export const SEISMIC_CONTRACTORS = {
 // optional downstream effects, and a mitigation path
 export const RISK_EFFECTS = {
   'High depth uncertainty': {
+    name: 'High depth uncertainty',
+    nameRu: 'Высокая неопределённость глубины',
     probPenalty: -0.03,
     mitigatedBy: 'additionalStudy',
     desc: 'Depth error may cause missed target',
     descRu: 'Ошибка глубины может привести к промаху по цели',
   },
   'Incomplete closure mapping': {
+    name: 'Incomplete closure mapping',
+    nameRu: 'Неполное картирование замыкания',
     probPenalty: -0.05,
     reserveModifier: -0.10,
     mitigatedBy: 'additionalStudy',
@@ -263,6 +348,8 @@ export const RISK_EFFECTS = {
     descRu: 'Ловушка может не содержать ожидаемых объёмов',
   },
   'Fault seal uncertainty': {
+    name: 'Fault seal uncertainty',
+    nameRu: 'Неопределённость герметичности разломов',
     probPenalty: -0.04,
     declineRateBonus: 0.02,
     mitigatedBy: 'riskAssessmentFavorable',
@@ -270,12 +357,16 @@ export const RISK_EFFECTS = {
     descRu: 'Углеводороды могут мигрировать через разломы',
   },
   'No amplitude support': {
+    name: 'No amplitude support',
+    nameRu: 'Отсутствие амплитудного подтверждения',
     probPenalty: -0.03,
     mitigatedBy: 'additionalStudy',
     desc: 'No direct indicator of hydrocarbons',
     descRu: 'Нет прямых индикаторов углеводородов',
   },
   'Reservoir compartmentalization possible': {
+    name: 'Reservoir compartmentalization possible',
+    nameRu: 'Возможная компартментализация коллектора',
     probPenalty: -0.02,
     opexModifier: 0.15,
     productionModifier: -0.10,

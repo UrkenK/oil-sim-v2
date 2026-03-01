@@ -36,6 +36,17 @@ const Q2Activities = () => {
   const { authProps } = useAuthority();
   const { t, ts } = useTranslation();
 
+  // Translate observation IDs to display labels
+  const obsLabel = (id) => {
+    const map = {
+      yes: t('Yes', 'Да'), maybe: t('Maybe', 'Возможно'), no: t('No', 'Нет'),
+      shallow: t('Shallow', 'Мелко'), medium: t('Medium', 'Средне'), deep: t('Deep', 'Глубоко'),
+      promising: t('Promising', 'Перспективно'), uncertain: t('Uncertain', 'Неопределённо'), poor: t('Poor', 'Неблагоприятно'),
+      strong: t('Strong', 'Сильная'), moderate: t('Moderate', 'Умеренная'), weak: t('Weak', 'Слабая'),
+    };
+    return map[id] || id || '—';
+  };
+
   return (
     <div className="bg-slate-800 rounded-xl p-6 border border-slate-700 relative">
       <h3 className="text-xl font-bold mb-4">{t('Q2 Activities: Seismic Acquisition & Processing', 'Фаза 2: Сейсморазведка и обработка')}</h3>
@@ -59,15 +70,63 @@ const Q2Activities = () => {
         ))}
       </div>
 
-      {/* Seismic Animation Overlay */}
+      {/* Seismic Step Checklist Overlay */}
       {seismicInProgress && (
-        <div className="absolute inset-0 bg-slate-900/90 rounded-xl flex items-center justify-center z-10">
-          <div className="text-center p-8">
-            <div className="animate-pulse mb-6">
-              <div className="w-20 h-20 mx-auto rounded-full border-4 border-blue-400 border-t-transparent animate-spin"></div>
+        <div className="absolute inset-0 bg-slate-900/95 rounded-xl flex items-center justify-center z-10 overflow-auto">
+          <div className="w-full max-w-lg p-6">
+            <h3 className="text-lg font-bold mb-1 text-blue-300">
+              {seismicInProgress.phase === 'acquisition'
+                ? t('Field Acquisition', 'Полевая съёмка')
+                : t('Data Processing', 'Обработка данных')}
+            </h3>
+            <p className="text-xs text-slate-500 mb-4">
+              {seismicInProgress.phase === 'acquisition'
+                ? t('Seismic crew operations in the field', 'Работа сейсмической партии в поле')
+                : t('Processing center computations', 'Вычисления в центре обработки')}
+            </p>
+
+            {/* Step checklist */}
+            <div className="space-y-1.5 mb-4">
+              {(seismicInProgress.messagesEn || []).map((msgEn, idx) => {
+                const msgRu = seismicInProgress.messagesRu?.[idx] || msgEn;
+                const currentStep = seismicInProgress.currentStep ?? 0;
+                const isDone = idx < currentStep || seismicInProgress.progress >= 100;
+                const isCurrent = idx === currentStep && seismicInProgress.progress < 100;
+                const isPending = idx > currentStep && seismicInProgress.progress < 100;
+
+                return (
+                  <div key={idx} className={`flex items-center gap-3 px-3 py-1.5 rounded-lg transition-all duration-300 ${
+                    isDone ? 'bg-emerald-900/20' :
+                    isCurrent ? 'bg-blue-900/30 border border-blue-700/50' :
+                    'opacity-40'
+                  }`}>
+                    <div className="flex-shrink-0 w-5 h-5 flex items-center justify-center">
+                      {isDone && (
+                        <svg className="w-5 h-5 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                        </svg>
+                      )}
+                      {isCurrent && (
+                        <div className="w-4 h-4 rounded-full border-2 border-blue-400 border-t-transparent animate-spin" />
+                      )}
+                      {isPending && (
+                        <div className="w-3 h-3 rounded-full bg-slate-600" />
+                      )}
+                    </div>
+                    <span className={`text-sm ${
+                      isDone ? 'text-emerald-300' :
+                      isCurrent ? 'text-blue-200 font-medium' :
+                      'text-slate-500'
+                    }`}>
+                      {t(msgEn, msgRu)}
+                    </span>
+                  </div>
+                );
+              })}
             </div>
-            <h3 className="text-2xl font-bold mb-2 text-blue-300">{seismicInProgress.message}</h3>
-            <div className="w-80 mx-auto bg-slate-700 rounded-full h-4 mt-4 overflow-hidden">
+
+            {/* Progress bar */}
+            <div className="bg-slate-700 rounded-full h-2 overflow-hidden">
               <div
                 className="h-full rounded-full transition-all duration-300"
                 style={{
@@ -76,10 +135,7 @@ const Q2Activities = () => {
                 }}
               />
             </div>
-            <p className="text-sm text-slate-400 mt-2">{seismicInProgress.progress}% {t('complete', 'завершено')}</p>
-            <p className="text-xs text-slate-500 mt-1">
-              {seismicInProgress.phase === 'acquisition' ? t('Field acquisition in progress...', 'Полевая съёмка...') : t('Data processing center...', 'Обработка данных...')}
-            </p>
+            <p className="text-xs text-slate-400 mt-1.5 text-right">{seismicInProgress.progress}%</p>
           </div>
         </div>
       )}
@@ -352,11 +408,11 @@ const Q2Activities = () => {
           <div className="bg-slate-900/50 rounded p-3 border border-slate-700">
             <div className="text-xs font-bold text-slate-400 mb-2">{t('Your Observations Summary:', 'Сводка ваших наблюдений:')}</div>
             <div className="grid grid-cols-2 gap-2 text-xs">
-              <div>{t('Structure visible', 'Структура видна')}: <span className="text-blue-300 capitalize">{seismicObservations.structureVisible || '—'}</span></div>
-              <div>{t('Amplitude anomaly', 'Амплитудная аномалия')}: <span className="text-blue-300 capitalize">{seismicObservations.amplitudeAnomaly || '—'}</span></div>
-              <div>{t('Faults visible', 'Разломы видны')}: <span className="text-blue-300 capitalize">{seismicObservations.faultsVisible || '—'}</span></div>
-              <div>{t('Est. depth', 'Оц. глубина')}: <span className="text-blue-300 capitalize">{seismicObservations.estimatedDepth || '—'}</span></div>
-              <div className="col-span-2">{t('Overall', 'В целом')}: <span className="text-blue-300 capitalize">{seismicObservations.overallAssessment || '—'}</span></div>
+              <div>{t('Structure visible', 'Структура видна')}: <span className="text-blue-300">{obsLabel(seismicObservations.structureVisible)}</span></div>
+              <div>{t('Amplitude anomaly', 'Амплитудная аномалия')}: <span className="text-blue-300">{obsLabel(seismicObservations.amplitudeAnomaly)}</span></div>
+              <div>{t('Faults visible', 'Разломы видны')}: <span className="text-blue-300">{obsLabel(seismicObservations.faultsVisible)}</span></div>
+              <div>{t('Est. depth', 'Оц. глубина')}: <span className="text-blue-300">{obsLabel(seismicObservations.estimatedDepth)}</span></div>
+              <div className="col-span-2">{t('Overall', 'В целом')}: <span className="text-blue-300">{obsLabel(seismicObservations.overallAssessment)}</span></div>
             </div>
           </div>
 
@@ -408,7 +464,7 @@ const Q2Activities = () => {
               <div className="flex justify-between">
                 <span className="text-slate-400">{t('Structure visible', 'Структура видна')}:</span>
                 <span>
-                  <span className="text-blue-300 capitalize">{seismicObservations.structureVisible}</span>
+                  <span className="text-blue-300">{obsLabel(seismicObservations.structureVisible)}</span>
                   <span className="text-slate-500 mx-2">|</span>
                   <span className="text-emerald-300">
                     {t('Actual', 'Факт')}: {projectData.seismicInterpretation?.closureIdentified ? t('Closure found', 'Замыкание найдено') : t('No clear closure', 'Замыкание не выявлено')}
@@ -418,17 +474,17 @@ const Q2Activities = () => {
               <div className="flex justify-between">
                 <span className="text-slate-400">{t('Amplitude anomaly', 'Амплитудная аномалия')}:</span>
                 <span>
-                  <span className="text-blue-300 capitalize">{seismicObservations.amplitudeAnomaly}</span>
+                  <span className="text-blue-300">{obsLabel(seismicObservations.amplitudeAnomaly)}</span>
                   <span className="text-slate-500 mx-2">|</span>
                   <span className="text-emerald-300">
-                    {t('Actual', 'Факт')}: {projectData.seismicInterpretation?.amplitudeAnomaly ? `${t('Detected', 'Обнаружена')} (${projectData.seismicInterpretation.amplitudeStrength})` : t('None', 'Нет')}
+                    {t('Actual', 'Факт')}: {projectData.seismicInterpretation?.amplitudeAnomaly ? `${t('Detected', 'Обнаружена')} (${obsLabel(projectData.seismicInterpretation.amplitudeStrength)})` : t('None', 'Нет')}
                   </span>
                 </span>
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-400">{t('Faults', 'Разломы')}:</span>
                 <span>
-                  <span className="text-blue-300 capitalize">{seismicObservations.faultsVisible}</span>
+                  <span className="text-blue-300">{obsLabel(seismicObservations.faultsVisible)}</span>
                   <span className="text-slate-500 mx-2">|</span>
                   <span className="text-emerald-300">
                     {t('Actual', 'Факт')}: {projectData.seismicInterpretation?.faultsIdentified > 0 ? `${projectData.seismicInterpretation.faultsIdentified} ${t('identified', 'выявлено')}` : t('None', 'Нет')}
@@ -438,7 +494,7 @@ const Q2Activities = () => {
               <div className="flex justify-between">
                 <span className="text-slate-400">{t('Depth estimate', 'Оценка глубины')}:</span>
                 <span>
-                  <span className="text-blue-300 capitalize">{seismicObservations.estimatedDepth}</span>
+                  <span className="text-blue-300">{obsLabel(seismicObservations.estimatedDepth)}</span>
                   <span className="text-slate-500 mx-2">|</span>
                   <span className="text-emerald-300">
                     {t('Actual', 'Факт')}: {projectData.seismicInterpretation?.reservoirDepth}{t('m', ' м')}

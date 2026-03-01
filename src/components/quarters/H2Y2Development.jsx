@@ -133,7 +133,7 @@ const H2Y2Development = () => {
                     <div className="font-bold">{scenario.name} - {scenario.wells} {t('Wells', 'скважин')}</div>
                     <div className="text-sm text-slate-400">{scenario.desc}</div>
                     <div className="text-xs text-slate-500 mt-1">
-                      {t('Production:', 'Добыча:')} ~{(scenario.wells * 2000).toLocaleString()} bpd
+                      {t('Production:', 'Добыча:')} ~{(scenario.wells * 2000).toLocaleString()} {t('bpd', 'б/д')}
                     </div>
                   </div>
                   <div className="text-right">

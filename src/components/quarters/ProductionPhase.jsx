@@ -7,7 +7,7 @@ import { useAuthority } from '../../hooks/useAuthority';
 import { PRODUCTION_LIMIT_DAYS } from '../../hooks/useProductionSimulation';
 import { COSTS, LEASE_OPTIONS, calculateRoyaltyRate, FID_OPTIONS } from '../../constants/economics';
 import { GEOLOGICAL_CHARACTERISTICS } from '../../constants/geology';
-import { WELL_CONFIG } from '../../constants/wellConfig';
+import { WELL_CONFIG, RIG_OPERATIONS } from '../../constants/wellConfig';
 import { useTranslation } from '../../i18n/I18nProvider';
 
 const ProductionPhase = () => {
@@ -29,7 +29,7 @@ const ProductionPhase = () => {
 
   const financialHistory = production.financialHistory || [];
 
-  const { calculateNPV, shutInWell, restartWell, workoverWell, stimulateWell, abandonWell, repairWell, dismissWellEvent } = useGameActions();
+  const { calculateNPV, shutInWell, restartWell, workoverWell, stimulateWell, abandonWell, repairWell, dismissWellEvent, continueProduction, rentExtraRig, releaseExtraRig } = useGameActions();
   const { hasRole, getRoleBonus } = useRoleHelpers();
   const { authProps } = useAuthority();
   const { t } = useTranslation();
@@ -90,6 +90,25 @@ const ProductionPhase = () => {
   const financingName = fidSelections?.financingStructure
     ? FID_OPTIONS.financingStructure.options[fidSelections.financingStructure]?.name
     : null;
+
+  // Turn-based review mode
+  const isTurnBased = projectData.productionReviewMode && projectData.productionReviewMode !== 'continuous';
+  const isReviewPause = isTurnBased && production.paused;
+  const reviewPeriod = production.reviewPeriod || 0;
+  const reviewDays = projectData.productionReviewMode === 'annual' ? 365 : 182;
+  const reviewMonths = projectData.productionReviewMode === 'annual' ? 12 : 6;
+  // Actions allowed: in continuous mode always, in turn-based only during pause
+  const actionsAllowed = !isTurnBased || isReviewPause;
+  // Rig slots exhausted (turn-based only)
+  const noRigSlots = isTurnBased && isReviewPause
+    && (production.rigSlotsUsed || 0) >= (production.rigSlotsAvailable || 1);
+
+  // Period summary from financial history (last N months of the period)
+  const periodMonthCount = reviewMonths;
+  const periodHistory = financialHistory.slice(-periodMonthCount);
+  const periodRevenue = periodHistory.reduce((s, m) => s + m.revenue, 0);
+  const periodExpenses = periodHistory.reduce((s, m) => s + m.opex + m.royalties + m.tax, 0);
+  const periodNet = periodRevenue - periodExpenses;
 
   return (
     <div className="bg-slate-800 rounded-xl p-6 border border-slate-700">
@@ -159,19 +178,133 @@ const ProductionPhase = () => {
         </div>
       </div>
 
+      {/* Turn-based review banner */}
+      {isReviewPause && (
+        <div className="bg-amber-900/30 border border-amber-600 rounded-lg p-4 mb-4">
+          <div className="flex items-center justify-between mb-3">
+            <div>
+              <span className="text-lg font-bold text-amber-400">
+                {t(`Review Period ${reviewPeriod}`, `Обзорный период ${reviewPeriod}`)}
+              </span>
+              <span className="text-sm text-slate-400 ml-2">
+                ({t('Month', 'Месяц')} {Math.round(production.days / 30)})
+              </span>
+            </div>
+            <span className="text-xs px-2 py-1 bg-amber-700 rounded text-amber-200">
+              {t('PAUSED — make decisions', 'ПАУЗА — принимайте решения')}
+            </span>
+          </div>
+
+          {periodHistory.length > 0 && (
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs mb-3">
+              <div className="bg-slate-800/50 rounded p-2">
+                <div className="text-slate-500">{t('Period Revenue', 'Выручка за период')}</div>
+                <div className="font-bold text-emerald-400">${(periodRevenue/1e6).toFixed(1)}M</div>
+              </div>
+              <div className="bg-slate-800/50 rounded p-2">
+                <div className="text-slate-500">{t('Period Expenses', 'Расходы за период')}</div>
+                <div className="font-bold text-red-400">${(periodExpenses/1e6).toFixed(1)}M</div>
+              </div>
+              <div className="bg-slate-800/50 rounded p-2">
+                <div className="text-slate-500">{t('Period Net', 'Чистая за период')}</div>
+                <div className={`font-bold ${periodNet >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>${(periodNet/1e6).toFixed(1)}M</div>
+              </div>
+              <div className="bg-slate-800/50 rounded p-2">
+                <div className="text-slate-500">{t('Production', 'Добыча')}</div>
+                <div className="font-bold text-blue-400">{currentDaily.toLocaleString()} {t('bpd', 'б/д')}</div>
+              </div>
+            </div>
+          )}
+
+          {/* Rig Operations Status */}
+          <div className="bg-slate-800/50 rounded-lg p-3 mb-3">
+            <div className="flex items-center justify-between mb-2">
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-bold text-amber-300">
+                  {t('Rig Operations', 'Буровые бригады')}
+                </span>
+                <span className="text-xs px-2 py-0.5 rounded bg-slate-700 text-slate-300">
+                  {production.rigSlotsUsed || 0} / {production.rigSlotsAvailable || 1} {t('used', 'использовано')}
+                </span>
+              </div>
+              <div className="flex gap-2">
+                {(production.extraRigsRented || 0) < RIG_OPERATIONS.rentalTiers.length - 1 && (
+                  <button
+                    onClick={rentExtraRig}
+                    disabled={authProps('rentExtraRig').disabled}
+                    title={authProps('rentExtraRig').title}
+                    className="px-2 py-1 bg-amber-700 hover:bg-amber-600 disabled:bg-slate-600 disabled:cursor-not-allowed rounded text-[10px] text-amber-200"
+                  >
+                    {t('Hire Rig', 'Нанять бригаду')} (+${((RIG_OPERATIONS.rentalTiers[(production.extraRigsRented || 0) + 1]?.costPerPeriod || 0) / 1e6).toFixed(1)}M)
+                  </button>
+                )}
+                {(production.extraRigsRented || 0) > 0 && (
+                  <button
+                    onClick={releaseExtraRig}
+                    disabled={authProps('releaseExtraRig').disabled}
+                    title={authProps('releaseExtraRig').title}
+                    className="px-2 py-1 bg-slate-600 hover:bg-slate-500 disabled:opacity-50 rounded text-[10px] text-slate-300"
+                  >
+                    {t('Release Rig', 'Отпустить')}
+                  </button>
+                )}
+              </div>
+            </div>
+            <div className="flex gap-1.5">
+              {Array.from({ length: production.rigSlotsAvailable || 1 }, (_, i) => (
+                <div key={i} className={`w-6 h-6 rounded flex items-center justify-center text-xs font-bold ${
+                  i < (production.rigSlotsUsed || 0)
+                    ? 'bg-amber-600 text-amber-100'
+                    : 'bg-slate-700 text-slate-500 border border-dashed border-slate-500'
+                }`}>
+                  {i < (production.rigSlotsUsed || 0) ? '\u2713' : (i + 1)}
+                </div>
+              ))}
+            </div>
+            {noRigSlots && (
+              <div className="text-[10px] text-red-400 mt-1.5">
+                {t('All rig slots used this period. Hire an additional rig or continue to next period.',
+                   'Все бригады заняты. Наймите дополнительную бригаду или продолжите к следующему периоду.')}
+              </div>
+            )}
+          </div>
+
+          {pendingWellEvents && pendingWellEvents.length > 0 && (
+            <div className="text-xs text-amber-300 mb-2">
+              {t(`${pendingWellEvents.length} event(s) require attention`, `${pendingWellEvents.length} событие(й) требуют внимания`)}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Simulation running indicator (turn-based, not paused) */}
+      {isTurnBased && !production.paused && production.days < PRODUCTION_LIMIT_DAYS && production.days > 0 && (
+        <div className="bg-blue-900/30 border border-blue-600 rounded-lg p-3 mb-4 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <div className="w-2 h-2 rounded-full bg-blue-400 animate-pulse"></div>
+            <span className="text-sm text-blue-300">
+              {t(`Simulating period ${reviewPeriod + 1}...`, `Симуляция периода ${reviewPeriod + 1}...`)}
+            </span>
+          </div>
+          <span className="text-xs text-slate-400">
+            {t(`Next review at day ${(reviewPeriod + 1) * reviewDays}`, `Следующий обзор на день ${(reviewPeriod + 1) * reviewDays}`)}
+          </span>
+        </div>
+      )}
+
       <div className="grid grid-cols-2 gap-4 mb-4">
         <div className="bg-emerald-900/30 border border-emerald-600 rounded-lg p-4">
           <div className="text-sm text-emerald-200">{t('Current Production', 'Текущая добыча')}</div>
-          <div className="text-3xl font-bold">{currentDaily.toLocaleString()} bpd</div>
+          <div className="text-3xl font-bold">{currentDaily.toLocaleString()} {t('bpd', 'б/д')}</div>
           {currentDaily < peakDaily && (
             <div className="text-xs text-slate-400 mt-1">
-              {t('Peak:', 'Пик:')} {peakDaily.toLocaleString()} bpd ({(declineRate * 100).toFixed(0)}% {t('/yr decline', 'годовое падение')})
+              {t('Peak:', 'Пик:')} {peakDaily.toLocaleString()} {t('bpd', 'б/д')} ({(declineRate * 100).toFixed(0)}% {t('/yr decline', 'годовое падение')})
             </div>
           )}
         </div>
         <div className="bg-blue-900/30 border border-blue-600 rounded-lg p-4">
           <div className="text-sm text-blue-200">{t('Cumulative Production', 'Накопленная добыча')}</div>
-          <div className="text-3xl font-bold">{(production.cumulative/1e6).toFixed(2)}M bbl</div>
+          <div className="text-3xl font-bold">{(production.cumulative/1e6).toFixed(2)}M {t('bbl', 'бар')}</div>
         </div>
         <div className="bg-purple-900/30 border border-purple-600 rounded-lg p-4">
           <div className="text-sm text-purple-200">{t('Production Days', 'Дней добычи')}</div>
@@ -353,8 +486,9 @@ const ProductionPhase = () => {
                     {event.repairCost && (
                       <button
                         onClick={() => repairWell(event.wellId, event.id)}
-                        disabled={authProps('repairWell').disabled}
+                        disabled={!actionsAllowed || authProps('repairWell').disabled || noRigSlots}
                         className="px-2 py-1 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-600 rounded text-white text-xs"
+                        title={noRigSlots ? t('No rig slots', 'Нет бригад') : ''}
                       >
                         {t('Repair', 'Ремонт')} (${(event.repairCost/1e6).toFixed(1)}M)
                       </button>
@@ -362,8 +496,9 @@ const ProductionPhase = () => {
                     {event.effect === 'choice' && (
                       <button
                         onClick={() => abandonWell(event.wellId)}
-                        disabled={authProps('abandonWell').disabled}
+                        disabled={!actionsAllowed || authProps('abandonWell').disabled || noRigSlots}
                         className="px-2 py-1 bg-red-600 hover:bg-red-700 disabled:bg-slate-600 rounded text-white text-xs"
+                        title={noRigSlots ? t('No rig slots', 'Нет бригад') : ''}
                       >
                         {t('Abandon', 'Ликвидировать')}
                       </button>
@@ -371,8 +506,9 @@ const ProductionPhase = () => {
                     {event.effect === 'production_loss' && event.requiresWorkover && (
                       <button
                         onClick={() => workoverWell(event.wellId)}
-                        disabled={authProps('workoverWell').disabled}
+                        disabled={!actionsAllowed || authProps('workoverWell').disabled || noRigSlots}
                         className="px-2 py-1 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-600 rounded text-white text-xs"
+                        title={noRigSlots ? t('No rig slots', 'Нет бригад') : ''}
                       >
                         {t('Workover', 'Капремонт')}
                       </button>
@@ -380,7 +516,8 @@ const ProductionPhase = () => {
                     {(event.effect === 'water_cut_jump' || event.effect === 'production_loss') && (
                       <button
                         onClick={() => dismissWellEvent(event.id)}
-                        className="px-2 py-1 bg-slate-600 hover:bg-slate-500 rounded text-white text-xs"
+                        disabled={!actionsAllowed}
+                        className="px-2 py-1 bg-slate-600 hover:bg-slate-500 disabled:bg-slate-700 rounded text-white text-xs"
                       >
                         {t('Dismiss', 'Пропустить')}
                       </button>
@@ -396,15 +533,18 @@ const ProductionPhase = () => {
             {individualWells.map(well => {
               const isActive = well.status === 'producing';
               const isShutIn = well.status === 'shut_in';
+              const isDeferred = well.status === 'deferred';
               const isDown = ['workover', 'stimulation', 'repair'].includes(well.status);
               const isDead = ['failed', 'abandoned'].includes(well.status);
 
               const borderColor = well.substandard ? 'border-orange-600' :
                 isActive ? 'border-emerald-600' :
+                isDeferred ? 'border-purple-600' :
                 isShutIn ? 'border-yellow-600' :
                 isDown ? 'border-blue-600' : 'border-red-600';
               const bgColor = well.substandard ? 'bg-orange-900/20' :
                 isActive ? 'bg-emerald-900/20' :
+                isDeferred ? 'bg-purple-900/20' :
                 isShutIn ? 'bg-yellow-900/20' :
                 isDown ? 'bg-blue-900/20' : 'bg-red-900/20';
 
@@ -420,11 +560,12 @@ const ProductionPhase = () => {
                       )}
                       <span className={`text-[10px] px-1.5 py-0.5 rounded ${
                         isActive ? 'bg-emerald-700 text-emerald-200' :
+                        isDeferred ? 'bg-purple-700 text-purple-200' :
                         isShutIn ? 'bg-yellow-700 text-yellow-200' :
                         isDown ? 'bg-blue-700 text-blue-200' :
                         'bg-red-700 text-red-200'
                       }`}>
-                        {well.status.replace('_', ' ')}
+                        {well.status === 'deferred' ? t('deferred', 'отложена') : well.status.replace('_', ' ')}
                       </span>
                     </div>
                   </div>
@@ -435,7 +576,7 @@ const ProductionPhase = () => {
                       {t(well.substandardReason, well.substandardReasonRu)}
                       {well.expectedIP && (
                         <span className="text-slate-500 ml-1">
-                          ({t('expected', 'ожидалось')} {well.expectedIP.toLocaleString()} bpd)
+                          ({t('expected', 'ожидалось')} {well.expectedIP.toLocaleString()} {t('bpd', 'б/д')})
                         </span>
                       )}
                     </div>
@@ -443,10 +584,10 @@ const ProductionPhase = () => {
 
                   {/* Production */}
                   <div className={`text-lg font-bold ${well.substandard ? 'text-orange-400' : 'text-emerald-400'}`}>
-                    {(well.dailyProduction || 0).toLocaleString()} <span className="text-xs font-normal text-slate-400">bpd</span>
+                    {(well.dailyProduction || 0).toLocaleString()} <span className="text-xs font-normal text-slate-400">{t('bpd', 'б/д')}</span>
                   </div>
                   <div className="text-[10px] text-slate-500">
-                    IP: {well.ip.toLocaleString()} | Cum: {(well.cumulativeProduction / 1e6).toFixed(2)}M bbl
+                    IP: {well.ip.toLocaleString()} | {t('Cum', 'Нак')}: {(well.cumulativeProduction / 1e6).toFixed(2)}M {t('bbl', 'бар')}
                   </div>
 
                   {/* Health + Water Cut bars */}
@@ -489,8 +630,23 @@ const ProductionPhase = () => {
                     </div>
                   )}
 
+                  {/* Diminishing returns info */}
+                  {(well.workoverCount > 0 || (well.stimulationCount || 0) > 0) && (
+                    <div className="text-[10px] text-slate-500 mt-1">
+                      {well.workoverCount > 0 && <span>{t('WO:', 'КР:')} ×{well.workoverCount} </span>}
+                      {(well.stimulationCount || 0) > 0 && <span>{t('Stim:', 'Стим:')} ×{well.stimulationCount} </span>}
+                    </div>
+                  )}
+
+                  {/* Long shut-in warning */}
+                  {isShutIn && well.shutInDay != null && (production.days - well.shutInDay) > 180 && (
+                    <div className="text-[10px] text-red-400 mt-1">
+                      {t('Shut-in >180d — workover required', 'Простой >180д — нужен капремонт')}
+                    </div>
+                  )}
+
                   {/* Action buttons */}
-                  {!isDead && production.days < PRODUCTION_LIMIT_DAYS && (
+                  {!isDead && actionsAllowed && production.days < PRODUCTION_LIMIT_DAYS && (
                     <div className="flex flex-wrap gap-1 mt-2">
                       {isActive && (
                         <button onClick={() => shutInWell(well.id)}
@@ -509,18 +665,21 @@ const ProductionPhase = () => {
                       {(isActive || isShutIn) && (
                         <>
                           <button onClick={() => workoverWell(well.id)}
-                            disabled={authProps('workoverWell').disabled}
-                            className="px-1.5 py-0.5 bg-blue-700 hover:bg-blue-600 disabled:bg-slate-700 rounded text-[10px] text-blue-200">
-                            {t('Workover', 'Капремонт')}
+                            disabled={authProps('workoverWell').disabled || well.health < WELL_CONFIG.actions.workover.minHealth || noRigSlots}
+                            className="px-1.5 py-0.5 bg-blue-700 hover:bg-blue-600 disabled:bg-slate-700 rounded text-[10px] text-blue-200"
+                            title={noRigSlots ? t('No rig slots', 'Нет бригад') : well.health < WELL_CONFIG.actions.workover.minHealth ? t('Health too low', 'Состояние слишком низкое') : ''}>
+                            {t('Workover', 'Капремонт')}{well.workoverCount > 0 ? ` #${well.workoverCount + 1}` : ''}
                           </button>
                           <button onClick={() => stimulateWell(well.id)}
-                            disabled={authProps('stimulateWell').disabled}
-                            className="px-1.5 py-0.5 bg-purple-700 hover:bg-purple-600 disabled:bg-slate-700 rounded text-[10px] text-purple-200">
-                            {t('Stimulate', 'Стимуляция')}
+                            disabled={authProps('stimulateWell').disabled || well.waterCut > WELL_CONFIG.actions.stimulation.maxWaterCut || noRigSlots}
+                            className="px-1.5 py-0.5 bg-purple-700 hover:bg-purple-600 disabled:bg-slate-700 rounded text-[10px] text-purple-200"
+                            title={noRigSlots ? t('No rig slots', 'Нет бригад') : well.waterCut > WELL_CONFIG.actions.stimulation.maxWaterCut ? t('Water cut too high', 'Обводнённость слишком высокая') : ''}>
+                            {t('Stimulate', 'Стимуляция')}{(well.stimulationCount || 0) > 0 ? ` #${(well.stimulationCount || 0) + 1}` : ''}
                           </button>
                           <button onClick={() => abandonWell(well.id)}
-                            disabled={authProps('abandonWell').disabled}
-                            className="px-1.5 py-0.5 bg-red-700 hover:bg-red-600 disabled:bg-slate-700 rounded text-[10px] text-red-200">
+                            disabled={authProps('abandonWell').disabled || noRigSlots}
+                            className="px-1.5 py-0.5 bg-red-700 hover:bg-red-600 disabled:bg-slate-700 rounded text-[10px] text-red-200"
+                            title={noRigSlots ? t('No rig slots', 'Нет бригад') : ''}>
                             P&A
                           </button>
                         </>
@@ -530,6 +689,21 @@ const ProductionPhase = () => {
                 </div>
               );
             })}
+          </div>
+        </div>
+      )}
+
+      {/* Continue button (turn-based mode) */}
+      {isReviewPause && production.days < PRODUCTION_LIMIT_DAYS && (
+        <div className="mb-4 text-center">
+          <button
+            onClick={continueProduction}
+            className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-8 rounded-lg text-sm transition-all"
+          >
+            {t(`Continue to Period ${reviewPeriod + 1}`, `Продолжить к периоду ${reviewPeriod + 1}`)}
+          </button>
+          <div className="text-xs text-slate-500 mt-1">
+            {t(`Next ${reviewMonths} months will simulate automatically`, `Следующие ${reviewMonths} месяцев пройдут автоматически`)}
           </div>
         </div>
       )}

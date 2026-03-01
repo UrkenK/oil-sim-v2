@@ -45,6 +45,10 @@ export const GameProvider = ({ children }) => {
   // Project report
   const [showReport, setShowReport] = useState(false);
 
+  // Well report (post-drilling)
+  const [wellReport, setWellReport] = useState(null);
+  const [showWellReport, setShowWellReport] = useState(false);
+
   // Loan decision (H1 Y3)
   const [loanAssessment, setLoanAssessment] = useState({
     riskAcceptance: null,
@@ -104,6 +108,7 @@ export const GameProvider = ({ children }) => {
     detailedWellMode: false,
     wellPlacementMode: null,
     wellZoneAllocation: null,
+    productionReviewMode: 'continuous', // 'continuous' | 'semi_annual' | 'annual'
     delays: [],
   });
 
@@ -129,6 +134,13 @@ export const GameProvider = ({ children }) => {
     totalRoyalties: 0,
     totalTax: 0,
     currentDaily: 0,
+    // Turn-based review mode
+    paused: false,
+    reviewPeriod: 0,
+    // Rig slot management
+    rigSlotsUsed: 0,
+    rigSlotsAvailable: 1,
+    extraRigsRented: 0,
     // Monthly accumulator (resets every 30 days)
     _monthRev: 0,
     _monthOpex: 0,
@@ -207,6 +219,8 @@ export const GameProvider = ({ children }) => {
     notifications,
     justification,
     drillingInProgress,
+    wellReport,
+    showWellReport,
   }), [
     gameState, gameMode, currentQuarterIndex, teamComposition, showDecisionGate,
     gateDecision, roleApprovals, selectedDrillSite, selectedSeismicPkg,
@@ -217,6 +231,7 @@ export const GameProvider = ({ children }) => {
     projectData, wells, individualWells, pendingWellEvents, production,
     oilPrice, oilPriceHistory, currentMarketEvent,
     decisions, notifications, justification, drillingInProgress,
+    wellReport, showWellReport,
   ]);
 
   // Apply state snapshot from host (used by peers)
@@ -263,6 +278,8 @@ export const GameProvider = ({ children }) => {
     if (snapshot.decisions !== undefined) setDecisions(snapshot.decisions);
     if (snapshot.notifications !== undefined) setNotifications(snapshot.notifications);
     if (snapshot.justification !== undefined) setJustification(snapshot.justification);
+    if (snapshot.wellReport !== undefined) setWellReport(snapshot.wellReport);
+    if (snapshot.showWellReport !== undefined) setShowWellReport(snapshot.showWellReport);
   }, []);
 
   const value = {
@@ -295,6 +312,8 @@ export const GameProvider = ({ children }) => {
 
     // Report
     showReport, setShowReport,
+    wellReport, setWellReport,
+    showWellReport, setShowWellReport,
 
     // Loan
     loanAssessment, setLoanAssessment,

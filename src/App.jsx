@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useCallback } from 'react';
 import { Droplet } from 'lucide-react';
 
 import ProjectReport from './components/screens/ProjectReport';
+import WellReport from './components/screens/WellReport';
 import SetupScreen from './components/screens/SetupScreen';
 import DryHoleScreen from './components/screens/DryHoleScreen';
 import ProjectEndedScreen from './components/screens/ProjectEndedScreen';
@@ -35,6 +36,7 @@ const OilExplorationSimulation = () => {
     gameState,
     showDecisionGate,
     showReport, setShowReport,
+    showWellReport, wellReport,
     projectData,
     production,
     teamComposition, decisions, roleApprovals, wells, individualWells, budget, totalSpent, revenue,
@@ -156,6 +158,10 @@ const OilExplorationSimulation = () => {
     selectedFacilities, feedStudy,
     oilPrice, oilPriceHistory
   };
+
+  if (showWellReport && wellReport) {
+    return <WellReport />;
+  }
 
   if (showReport) {
     return <ProjectReport data={reportData} onClose={() => setShowReport(false)} onExport={exportSession} />;

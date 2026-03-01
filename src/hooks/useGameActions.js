@@ -4,8 +4,10 @@ import { GEOLOGICAL_CHARACTERISTICS, DRILL_SITES, WELL_ZONES } from '../constant
 import { SEISMIC_PACKAGES, SEISMIC_ACQUISITION_MESSAGES, PROCESSING_WORKFLOWS, SEISMIC_CONTRACTORS, RISK_EFFECTS } from '../constants/seismic';
 import { PROBABILITIES, COSTS, APPRAISAL_STRATEGIES, WELL_TEST_TYPES, FACILITY_OPTIONS, FEED_STUDY_OPTIONS, LEASE_OPTIONS, calculateRoyaltyRate, FID_OPTIONS } from '../constants/economics';
 import { generateSeismicInterpretation, generateRawSeismicData } from '../utils/seismicGenerator';
-import { generateIndividualWells } from '../utils/wellGenerator';
-import { WELL_CONFIG } from '../constants/wellConfig';
+import { generateIndividualWells, generateSingleWell } from '../utils/wellGenerator';
+import { COMPLETION_TYPES, STARTUP_GROUPS, SIDETRACK_CONFIG } from '../constants/wellReviewConfig';
+import { generateWellReport, generateAppraisalData } from '../utils/wellReportGenerator';
+import { WELL_CONFIG, RIG_OPERATIONS } from '../constants/wellConfig';
 import { useGame } from '../context/GameContext';
 import { useRoleHelpers } from './useRoleHelpers';
 import { canExecute, getAuthorityMessage } from '../multiplayer/ActionRouter';
@@ -47,6 +49,8 @@ export const useGameActions = () => {
     justification, setJustification,
     selectedFacilities, setSelectedFacilities,
     feedStudy, setFeedStudy,
+    wellReport, setWellReport,
+    showWellReport, setShowWellReport,
     loanAssessment, setLoanAssessment,
     leaseTerms, setLeaseTerms,
     fidSelections, setFidSelections,
@@ -119,6 +123,16 @@ export const useGameActions = () => {
     };
 
     return baseCost * (multiplierMap[costType] || 1.0);
+  };
+
+  // Rig slot helpers (turn-based mode only)
+  const checkRigSlot = (actionType) => {
+    if (!RIG_OPERATIONS.rigRequired[actionType]) return true;
+    if (!projectData.productionReviewMode || projectData.productionReviewMode === 'continuous') return true;
+    return (production.rigSlotsUsed || 0) < (production.rigSlotsAvailable || 1);
+  };
+  const consumeRigSlot = () => {
+    setProduction(prev => ({ ...prev, rigSlotsUsed: (prev.rigSlotsUsed || 0) + 1 }));
   };
 
   // Calculate dynamic gate cost (seismic for Gate 1, drilling for Gate 2)
@@ -423,17 +437,20 @@ export const useGameActions = () => {
     }));
 
     setSeismicStep(1);
-    const messages = SEISMIC_ACQUISITION_MESSAGES[packageType] || SEISMIC_ACQUISITION_MESSAGES.standard_3d;
-    setSeismicInProgress({ phase: 'acquisition', message: messages[0], progress: 0 });
+    const msgData = SEISMIC_ACQUISITION_MESSAGES[packageType] || SEISMIC_ACQUISITION_MESSAGES.standard_3d;
+    const messagesEn = msgData.en || msgData;
+    const messagesRu = msgData.ru || messagesEn;
+    setSeismicInProgress({ phase: 'acquisition', message: messagesEn[0], progress: 0, currentStep: 0, messagesEn, messagesRu });
 
     let step = 0;
     const interval = setInterval(() => {
       step++;
-      const msgIndex = Math.min(step, messages.length - 1);
+      const msgIndex = Math.min(step, messagesEn.length - 1);
       setSeismicInProgress(prev => prev ? {
         ...prev,
         progress: Math.min(step * 10, 90),
-        message: messages[msgIndex]
+        message: messagesEn[msgIndex],
+        currentStep: msgIndex,
       } : prev);
     }, 400);
 
@@ -512,18 +529,20 @@ export const useGameActions = () => {
     setProcessingWorkflow(workflowId);
     setSeismicStep(4);
 
-    const messages = workflow.messages;
-    setSeismicInProgress({ phase: 'processing', message: messages[0], progress: 0 });
+    const messagesEn = workflow.messages;
+    const messagesRu = workflow.messagesRu || messagesEn;
+    setSeismicInProgress({ phase: 'processing', message: messagesEn[0], progress: 0, currentStep: 0, messagesEn, messagesRu });
 
     let step = 0;
-    const totalSteps = messages.length;
+    const totalSteps = messagesEn.length;
     const interval = setInterval(() => {
       step++;
-      const msgIndex = Math.min(step, messages.length - 1);
+      const msgIndex = Math.min(step, messagesEn.length - 1);
       setSeismicInProgress(prev => prev ? {
         ...prev,
         progress: Math.min(Math.floor((step / totalSteps) * 90), 90),
-        message: messages[msgIndex]
+        message: messagesEn[msgIndex],
+        currentStep: msgIndex,
       } : prev);
     }, 500);
 
@@ -736,6 +755,19 @@ export const useGameActions = () => {
       }));
       setWells(prev => ({ ...prev, exploration: prev.exploration + 1, successful: prev.successful + 1 }));
 
+      // Generate well report for student review
+      const report = generateWellReport({
+        seismicInterpretation: interp,
+        geologicalType: projectData.geologicalType,
+        drillSite: selectedDrillSite,
+        success: true,
+        reserves: Math.floor(reserves),
+        oilQuality: quality,
+        drillingCost: cost,
+      });
+      setWellReport(report);
+      setShowWellReport(true);
+
       const geoNote = geo ? t(` (${geo.name} typical range)`, ` (${geo.name} типичный диапазон)`) : '';
       const qualityRu = quality === 'light' ? 'лёгкой' : quality === 'medium' ? 'средней' : 'тяжёлой';
       addNotification(t(`OIL DISCOVERED! Estimated ${(reserves/1e6).toFixed(1)}M barrels of ${quality} crude${geoNote}`, `НЕФТЬ ОБНАРУЖЕНА! Оценка ${(reserves/1e6).toFixed(1)}M баррелей ${qualityRu} нефти${geoNote}`), 'success');
@@ -743,8 +775,22 @@ export const useGameActions = () => {
     } else {
       setWells(prev => ({ ...prev, exploration: prev.exploration + 1, dry: prev.dry + 1 }));
       setProjectData(prev => ({ ...prev, oilDiscovered: false }));
+      setDryHoleHistory(prev => [...prev, { attempt: prev.length + 1, type: t('Exploration', 'Разведка'), site: selectedDrillSite, cost, result: t('DRY HOLE', 'СУХАЯ СКВАЖИНА'), success: false }]);
       addNotification(t('Dry hole - no commercial oil found. Consider your options.', 'Сухая скважина — промышленная нефть не обнаружена. Рассмотрите варианты.'), 'warning');
-      setGameState('dry_hole');
+
+      // Generate well report — show before transitioning to dry_hole
+      const reportDry = generateWellReport({
+        seismicInterpretation: interp,
+        geologicalType: projectData.geologicalType,
+        drillSite: selectedDrillSite,
+        success: false,
+        reserves: null,
+        oilQuality: null,
+        drillingCost: cost,
+      });
+      setWellReport(reportDry);
+      setShowWellReport(true);
+      // Note: setGameState('dry_hole') is deferred to dismissWellReport
       return false;
     }
   };
@@ -813,6 +859,17 @@ export const useGameActions = () => {
     const p10 = Math.floor(p50 * (1 - range));
     const p90 = Math.floor(p50 * (1 + range));
 
+    // Generate technical appraisal data
+    const appraisalTechData = generateAppraisalData({
+      wellReport,
+      seismicInterpretation: projectData.seismicInterpretation,
+      geologicalType: projectData.geologicalType,
+      appraisalStrategy,
+      wellTestType: strat.includesWellTest ? wellTestType : null,
+      reserveEstimateP50: p50,
+      oilQuality: projectData.oilQuality,
+    });
+
     setProjectData(prev => ({
       ...prev,
       reserveEstimate: p50,
@@ -823,6 +880,7 @@ export const useGameActions = () => {
       appraisalP50: p50,
       appraisalP90: p90,
       appraisalUncertaintyRange: range,
+      appraisalTechData,
     }));
 
     addNotification(t(`Appraisal complete: ${strat.name} (${strat.wells} wells). Reserves refined to ${(p50/1e6).toFixed(1)}M bbl (P10: ${(p10/1e6).toFixed(1)}M, P90: ${(p90/1e6).toFixed(1)}M)`, `Оценка завершена: ${strat.name} (${strat.wells} скважин). Запасы уточнены до ${(p50/1e6).toFixed(1)}M бар (P10: ${(p10/1e6).toFixed(1)}M, P90: ${(p90/1e6).toFixed(1)}M)`), 'success');
@@ -1051,33 +1109,230 @@ export const useGameActions = () => {
     setBudget(prev => prev - wellCost);
     setTotalSpent(prev => prev + wellCost);
     setWells(prev => ({ ...prev, production: plan.wellCount }));
-    setProjectData(prev => ({ ...prev, wellsComplete: true, wellDrillingCost: wellCost }));
+    setProjectData(prev => ({
+      ...prev,
+      wellsComplete: true,
+      wellDrillingCost: wellCost,
+      detailedWellMode: true,
+      wellCompletionSelections: {},
+      wellStartupGroups: {},
+      sidetrackHistory: [],
+      wellReviewCosts: 0,
+    }));
 
-    // Generate individual wells if detailed mode is on
-    if (projectData.detailedWellMode) {
-      const geo = getGeoCharacteristics();
-      const uncertainty = projectData.appraisalUncertaintyRange || 0.15;
-      const newWells = generateIndividualWells(plan.wellCount, geo, zoneAlloc, uncertainty);
-      setIndividualWells(newWells);
-      const ipRange = newWells.map(w => w.ip);
+    // Always generate individual wells for well review step
+    const geo = getGeoCharacteristics();
+    const uncertainty = projectData.appraisalUncertaintyRange || 0.15;
+    const newWells = generateIndividualWells(plan.wellCount, geo, zoneAlloc, uncertainty);
+    setIndividualWells(newWells);
+
+    const ipRange = newWells.map(w => w.ip);
+    addNotification(
+      t(`${plan.wellCount} wells drilled. IP range: ${Math.min(...ipRange).toLocaleString()}-${Math.max(...ipRange).toLocaleString()} bpd`,
+        `${plan.wellCount} скважин пробурено. Диапазон дебитов: ${Math.min(...ipRange).toLocaleString()}-${Math.max(...ipRange).toLocaleString()} б/д`),
+      'success'
+    );
+    const badWells = newWells.filter(w => w.substandard);
+    if (badWells.length > 0) {
+      const names = badWells.map(w => w.id).join(', ');
       addNotification(
-        t(`${plan.wellCount} wells drilled. IP range: ${Math.min(...ipRange).toLocaleString()}-${Math.max(...ipRange).toLocaleString()} bpd`, `${plan.wellCount} скважин пробурено. Диапазон дебитов: ${Math.min(...ipRange).toLocaleString()}-${Math.max(...ipRange).toLocaleString()} бар/сут`),
-        'success'
+        t(`Warning: ${badWells.length} well(s) substandard (${names}). Actual IP below expectations.`,
+          `Внимание: ${badWells.length} скважин(а) ниже ожиданий (${names}). Фактический дебит ниже прогноза.`),
+        'warning'
       );
-      // Notify about substandard wells
-      const badWells = newWells.filter(w => w.substandard);
-      if (badWells.length > 0) {
-        const names = badWells.map(w => w.id).join(', ');
-        addNotification(
-          t(`Warning: ${badWells.length} well(s) substandard (${names}). Actual IP below expectations.`,
-            `Внимание: ${badWells.length} скважин(а) ниже ожиданий (${names}). Фактический дебит ниже прогноза.`),
-          'warning'
-        );
-      }
     }
 
-    addNotification(t(`Well drilling complete! ${plan.wellCount} production wells ($${(wellCost/1e6).toFixed(1)}M)`, `Бурение завершено! ${plan.wellCount} добывающих скважин ($${(wellCost/1e6).toFixed(1)}M)`), 'success');
     logDecision(t('Drill Production Wells', 'Бурение добывающих скважин'), wellCost, t(`${plan.wellCount} wells drilled`, `${plan.wellCount} скважин пробурено`), t('Well performance risk', 'Риск производительности скважин'));
+  };
+
+  // ── Well Review actions (between drilling and facilities) ──────────────
+
+  const sidetrackWell = (wellId, action) => {
+    if (dispatch('sidetrackWell', wellId, action) === '__dispatched__') return;
+    const well = individualWells.find(w => w.id === wellId);
+    if (!well || !well.substandard) return;
+
+    if (action === 'accept') {
+      setProjectData(prev => ({
+        ...prev,
+        sidetrackHistory: [...(prev.sidetrackHistory || []), {
+          wellId, action: 'accept', cost: 0, oldIP: well.ip, newIP: well.ip,
+        }],
+      }));
+      addNotification(t(`${wellId}: Accepted as-is (IP: ${well.ip} bpd)`, `${wellId}: Принято как есть (дебит: ${well.ip} б/д)`), 'info');
+      return;
+    }
+
+    if (action === 'sidetrack') {
+      const cost = Math.floor(SIDETRACK_CONFIG.sidetrackCostMin +
+        Math.random() * (SIDETRACK_CONFIG.sidetrackCostMax - SIDETRACK_CONFIG.sidetrackCostMin));
+      if (budget < cost) {
+        addNotification(t('Insufficient budget for sidetrack!', 'Недостаточно бюджета для зарезки!'), 'error');
+        return;
+      }
+      const geo = getGeoCharacteristics();
+      const newWell = generateSingleWell(
+        parseInt(wellId.replace('W-', '')),
+        well.zone,
+        geo,
+        projectData.appraisalUncertaintyRange || 0.15,
+        SIDETRACK_CONFIG.sidetrackSubstandardChance
+      );
+      setBudget(prev => prev - cost);
+      setTotalSpent(prev => prev + cost);
+      setIndividualWells(prev => prev.map(w =>
+        w.id === wellId ? { ...newWell, id: wellId, name: well.name } : w
+      ));
+      setProjectData(prev => ({
+        ...prev,
+        sidetrackHistory: [...(prev.sidetrackHistory || []), {
+          wellId, action: 'sidetrack', cost, oldIP: well.ip, newIP: newWell.ip,
+        }],
+        wellReviewCosts: (prev.wellReviewCosts || 0) + cost,
+      }));
+      addNotification(
+        t(`${wellId}: Sidetracked ($${(cost/1e6).toFixed(1)}M). New IP: ${newWell.ip} bpd${newWell.substandard ? ' (still substandard)' : ''}`,
+          `${wellId}: Зарезка ($${(cost/1e6).toFixed(1)}M). Новый дебит: ${newWell.ip} б/д${newWell.substandard ? ' (всё ещё субстандартная)' : ''}`),
+        newWell.substandard ? 'warning' : 'success'
+      );
+      return;
+    }
+
+    if (action === 'replace') {
+      const abandonCost = Math.floor(SIDETRACK_CONFIG.abandonCostMin +
+        Math.random() * (SIDETRACK_CONFIG.abandonCostMax - SIDETRACK_CONFIG.abandonCostMin));
+      const zoneMult = well.zone ? (WELL_ZONES[well.zone]?.costMultiplier || 1.0) : 1.0;
+      const drillCost = Math.floor(COSTS.developmentWell * zoneMult);
+      const totalCost = abandonCost + drillCost;
+      if (budget < totalCost) {
+        addNotification(t('Insufficient budget to replace well!', 'Недостаточно бюджета для замены скважины!'), 'error');
+        return;
+      }
+      const geo = getGeoCharacteristics();
+      const newWell = generateSingleWell(
+        parseInt(wellId.replace('W-', '')),
+        well.zone,
+        geo,
+        projectData.appraisalUncertaintyRange || 0.15,
+        null // normal substandard probability
+      );
+      setBudget(prev => prev - totalCost);
+      setTotalSpent(prev => prev + totalCost);
+      setIndividualWells(prev => prev.map(w =>
+        w.id === wellId ? { ...newWell, id: wellId, name: well.name } : w
+      ));
+      setProjectData(prev => ({
+        ...prev,
+        sidetrackHistory: [...(prev.sidetrackHistory || []), {
+          wellId, action: 'replace', cost: totalCost, oldIP: well.ip, newIP: newWell.ip,
+        }],
+        wellReviewCosts: (prev.wellReviewCosts || 0) + totalCost,
+      }));
+      addNotification(
+        t(`${wellId}: Replaced ($${(totalCost/1e6).toFixed(1)}M). New IP: ${newWell.ip} bpd`,
+          `${wellId}: Заменена ($${(totalCost/1e6).toFixed(1)}M). Новый дебит: ${newWell.ip} б/д`),
+        'success'
+      );
+    }
+  };
+
+  const setWellCompletion = (wellId, completionType) => {
+    if (dispatch('setWellCompletion', wellId, completionType) === '__dispatched__') return;
+    setProjectData(prev => ({
+      ...prev,
+      wellCompletionSelections: { ...(prev.wellCompletionSelections || {}), [wellId]: completionType },
+    }));
+  };
+
+  const setBatchCompletion = (completionType) => {
+    if (dispatch('setBatchCompletion', completionType) === '__dispatched__') return;
+    const selections = {};
+    individualWells.forEach(w => { selections[w.id] = completionType; });
+    setProjectData(prev => ({ ...prev, wellCompletionSelections: selections }));
+  };
+
+  const setWellStartupGroup = (wellId, group) => {
+    if (dispatch('setWellStartupGroup', wellId, group) === '__dispatched__') return;
+    setProjectData(prev => ({
+      ...prev,
+      wellStartupGroups: { ...(prev.wellStartupGroups || {}), [wellId]: group },
+    }));
+  };
+
+  const confirmWellReview = () => {
+    if (dispatch('confirmWellReview') === '__dispatched__') return;
+
+    // Validate: all substandard wells must be reviewed
+    const substandardWells = individualWells.filter(w => w.substandard);
+    const reviewed = projectData.sidetrackHistory || [];
+    const unreviewed = substandardWells.filter(w => !reviewed.find(r => r.wellId === w.id));
+    if (unreviewed.length > 0) {
+      addNotification(t('Please review all substandard wells before confirming.', 'Рассмотрите все субстандартные скважины перед подтверждением.'), 'error');
+      return;
+    }
+
+    // Calculate completion costs & apply modifiers
+    const completionSelections = projectData.wellCompletionSelections || {};
+    const startupGroups = projectData.wellStartupGroups || {};
+    let totalCompletionCost = 0;
+
+    setIndividualWells(prev => prev.map(w => {
+      const compId = completionSelections[w.id] || 'standard';
+      const comp = COMPLETION_TYPES[compId];
+      const groupId = startupGroups[w.id] || 'A';
+      const group = STARTUP_GROUPS[groupId];
+
+      // Completion cost
+      let compCost = comp.costPerWell || 0;
+      if (comp.costPerWellMin) {
+        compCost = Math.floor(comp.costPerWellMin + Math.random() * (comp.costPerWellMax - comp.costPerWellMin));
+      }
+      totalCompletionCost += compCost;
+
+      // IP modifier (HF has range)
+      let newIP = w.ip;
+      if (comp.ipModifierMin) {
+        const ipMod = comp.ipModifierMin + Math.random() * (comp.ipModifierMax - comp.ipModifierMin);
+        newIP = Math.round(w.ip * ipMod);
+      } else if (comp.ipModifier && comp.ipModifier !== 1.0) {
+        newIP = Math.round(w.ip * comp.ipModifier);
+      }
+
+      return {
+        ...w,
+        ip: newIP,
+        originalIP: newIP,
+        declineRate: w.declineRate * (comp.declineModifier || 1.0) * (group.declineModifier || 1.0),
+        waterCutGrowthRate: w.waterCutGrowthRate * (comp.waterCutGrowthModifier || 1.0),
+        completionType: compId,
+        startupGroup: groupId,
+        startupDelay: group.startDay,
+        status: group.startDay > 0 ? 'deferred' : 'producing',
+      };
+    }));
+
+    if (totalCompletionCost > 0) {
+      setBudget(prev => prev - totalCompletionCost);
+      setTotalSpent(prev => prev + totalCompletionCost);
+    }
+
+    setProjectData(prev => ({
+      ...prev,
+      wellReviewComplete: true,
+      wellReviewCosts: (prev.wellReviewCosts || 0) + totalCompletionCost,
+    }));
+
+    addNotification(
+      t(`Well review complete. Completion cost: $${(totalCompletionCost/1e6).toFixed(1)}M`,
+        `Обзор скважин завершён. Стоимость заканчивания: $${(totalCompletionCost/1e6).toFixed(1)}M`),
+      'success'
+    );
+    logDecision(
+      t('Well Review & Completion', 'Обзор и заканчивание скважин'),
+      totalCompletionCost,
+      t(`Completion cost: $${(totalCompletionCost/1e6).toFixed(1)}M`, `Стоимость заканчивания: $${(totalCompletionCost/1e6).toFixed(1)}M`),
+      t('Completion type affects decline and water management', 'Тип заканчивания влияет на падение и контроль обводнённости')
+    );
   };
 
   // Phase 2: Select/replace individual facility
@@ -1193,8 +1448,9 @@ export const useGameActions = () => {
 
     // In detailed mode, recalculate from individual well IPs
     if (projectData.detailedWellMode && individualWells.length > 0) {
-      const wellSum = individualWells.reduce((s, w) => s + w.ip, 0);
-      dailyProd = wellSum; // Individual wells already have geo multiplier applied
+      // Only count producing wells (not deferred) for initial daily production
+      const wellSum = individualWells.filter(w => w.status !== 'deferred' && w.status !== 'abandoned').reduce((s, w) => s + w.ip, 0);
+      dailyProd = wellSum;
       // Apply facility + risk modifiers to aggregate
       dailyProd = Math.floor(dailyProd * (1 + combinedProdMod));
       if (projectData.riskProductionModifier) {
@@ -1231,7 +1487,7 @@ export const useGameActions = () => {
     if (dispatch('shutInWell', wellId) === '__dispatched__') return;
     setIndividualWells(prev => prev.map(w =>
       w.id === wellId && w.status === 'producing'
-        ? { ...w, status: 'shut_in' }
+        ? { ...w, status: 'shut_in', shutInDay: production.days }
         : w
     ));
     addNotification(t(`Well ${wellId} shut in`, `Скважина ${wellId} остановлена`), 'info');
@@ -1240,6 +1496,12 @@ export const useGameActions = () => {
 
   const restartWell = (wellId) => {
     if (dispatch('restartWell', wellId) === '__dispatched__') return;
+    // Check for long shut-in (>180 days requires workover first)
+    const well = individualWells.find(w => w.id === wellId);
+    if (well && well.shutInDay != null && (production.days - well.shutInDay) > 180) {
+      addNotification(t(`Well ${wellId}: shut-in >180 days — workover required before restart`, `Скважина ${wellId}: простой >180 дней — перед запуском нужен капремонт`), 'error');
+      return;
+    }
     const cost = WELL_CONFIG.actions.restart.cost;
     if (budget < cost) {
       addNotification(t('Insufficient budget for restart!', 'Недостаточно бюджета для перезапуска!'), 'error');
@@ -1249,7 +1511,7 @@ export const useGameActions = () => {
     setTotalSpent(prev => prev + cost);
     setIndividualWells(prev => prev.map(w =>
       w.id === wellId && w.status === 'shut_in'
-        ? { ...w, status: 'producing' }
+        ? { ...w, status: 'producing', shutInDay: null }
         : w
     ));
     addNotification(t(`Well ${wellId} restarted ($${(cost/1000).toFixed(0)}K)`, `Скважина ${wellId} перезапущена ($${(cost/1000).toFixed(0)}K)`), 'success');
@@ -1257,8 +1519,28 @@ export const useGameActions = () => {
 
   const workoverWell = (wellId) => {
     if (dispatch('workoverWell', wellId) === '__dispatched__') return;
-    const { costMin, costMax, downtimeMin, downtimeMax, ipRestorationMin, ipRestorationMax, waterCutReduction, healthRestore } = WELL_CONFIG.actions.workover;
-    const cost = Math.floor(costMin + Math.random() * (costMax - costMin));
+    if (!checkRigSlot('workover')) {
+      addNotification(t('No rig slots available this period!', 'Нет доступных буровых бригад в этом периоде!'), 'error');
+      return;
+    }
+    const woConfig = WELL_CONFIG.actions.workover;
+    const { costMin, costMax, downtimeMin, downtimeMax, ipRestorationMin, ipRestorationMax, waterCutReduction, healthRestore } = woConfig;
+
+    // Check health gate
+    const well = individualWells.find(w => w.id === wellId);
+    if (well && well.health < woConfig.minHealth) {
+      addNotification(t(`Well ${wellId}: health too low for workover (${well.health.toFixed(0)}% < ${woConfig.minHealth}%)`, `Скважина ${wellId}: состояние слишком низкое для капремонта (${well.health.toFixed(0)}% < ${woConfig.minHealth}%)`), 'error');
+      return;
+    }
+
+    // Diminishing returns based on workover count
+    const woCount = well ? well.workoverCount : 0;
+    const idx = Math.min(woCount, woConfig.restorationMult.length - 1);
+    const resMult = woConfig.restorationMult[idx];
+    const cMult = woConfig.costMult[idx];
+
+    const baseCost = Math.floor(costMin + Math.random() * (costMax - costMin));
+    const cost = Math.floor(baseCost * cMult);
     const downtime = Math.floor(downtimeMin + Math.random() * (downtimeMax - downtimeMin));
 
     if (budget < cost) {
@@ -1266,7 +1548,8 @@ export const useGameActions = () => {
       return;
     }
 
-    const restoration = ipRestorationMin + Math.random() * (ipRestorationMax - ipRestorationMin);
+    const baseRestoration = ipRestorationMin + Math.random() * (ipRestorationMax - ipRestorationMin);
+    const restoration = baseRestoration * resMult;
 
     setBudget(prev => prev - cost);
     setTotalSpent(prev => prev + cost);
@@ -1280,16 +1563,38 @@ export const useGameActions = () => {
         waterCut: w.waterCut * (1 - waterCutReduction),
         health: Math.min(100, w.health + healthRestore),
         workoverCount: w.workoverCount + 1,
+        shutInDay: null,
         productionModifier: 1.0,
       };
     }));
-    addNotification(t(`Well ${wellId}: Workover started ($${(cost/1e6).toFixed(1)}M, ${downtime} days)`, `Скважина ${wellId}: капремонт начат ($${(cost/1e6).toFixed(1)}M, ${downtime} дней)`), 'info');
-    logDecision(t(`Workover ${wellId}`, `Капремонт ${wellId}`), cost, t(`${downtime}-day workover, IP restore ${(restoration*100).toFixed(0)}%`, `${downtime}-дн. капремонт, восстановление дебита ${(restoration*100).toFixed(0)}%`), t('Production downtime', 'Простой добычи'));
+    consumeRigSlot();
+    const woNum = woCount + 1;
+    addNotification(t(`Well ${wellId}: Workover #${woNum} ($${(cost/1e6).toFixed(1)}M, ${downtime}d, restore ${(restoration*100).toFixed(0)}%)`, `Скважина ${wellId}: капремонт #${woNum} ($${(cost/1e6).toFixed(1)}M, ${downtime}д, восст. ${(restoration*100).toFixed(0)}%)`), 'info');
+    logDecision(t(`Workover #${woNum} ${wellId}`, `Капремонт #${woNum} ${wellId}`), cost, t(`${downtime}-day workover, IP restore ${(restoration*100).toFixed(0)}%${cMult > 1 ? `, cost ×${cMult.toFixed(1)}` : ''}`, `${downtime}-дн. капремонт, восстановление ${(restoration*100).toFixed(0)}%${cMult > 1 ? `, стоимость ×${cMult.toFixed(1)}` : ''}`), t('Production downtime', 'Простой добычи'));
   };
 
   const stimulateWell = (wellId) => {
     if (dispatch('stimulateWell', wellId) === '__dispatched__') return;
-    const { costMin, costMax, downtime, ipBoostMin, ipBoostMax, boostDurationMin, boostDurationMax } = WELL_CONFIG.actions.stimulation;
+    if (!checkRigSlot('stimulation')) {
+      addNotification(t('No rig slots available this period!', 'Нет доступных буровых бригад в этом периоде!'), 'error');
+      return;
+    }
+    const stimConfig = WELL_CONFIG.actions.stimulation;
+    const { costMin, costMax, downtime, ipBoostMin, ipBoostMax, boostDurationMin, boostDurationMax } = stimConfig;
+
+    // Check water cut gate
+    const well = individualWells.find(w => w.id === wellId);
+    if (well && well.waterCut > stimConfig.maxWaterCut) {
+      addNotification(t(`Well ${wellId}: water cut too high for stimulation (${(well.waterCut*100).toFixed(0)}% > ${(stimConfig.maxWaterCut*100).toFixed(0)}%)`, `Скважина ${wellId}: обводнённость слишком высокая для стимуляции (${(well.waterCut*100).toFixed(0)}% > ${(stimConfig.maxWaterCut*100).toFixed(0)}%)`), 'error');
+      return;
+    }
+
+    // Diminishing returns based on stimulation count
+    const stimCount = well ? (well.stimulationCount || 0) : 0;
+    const idx = Math.min(stimCount, stimConfig.boostMult.length - 1);
+    const bMult = stimConfig.boostMult[idx];
+    const dMult = stimConfig.durationMult[idx];
+
     const cost = Math.floor(costMin + Math.random() * (costMax - costMin));
 
     if (budget < cost) {
@@ -1297,8 +1602,10 @@ export const useGameActions = () => {
       return;
     }
 
-    const boost = ipBoostMin + Math.random() * (ipBoostMax - ipBoostMin);
-    const duration = Math.floor(boostDurationMin + Math.random() * (boostDurationMax - boostDurationMin));
+    const baseBoost = ipBoostMin + Math.random() * (ipBoostMax - ipBoostMin);
+    const boost = baseBoost * bMult;
+    const baseDuration = Math.floor(boostDurationMin + Math.random() * (boostDurationMax - boostDurationMin));
+    const duration = Math.floor(baseDuration * dMult);
 
     setBudget(prev => prev - cost);
     setTotalSpent(prev => prev + cost);
@@ -1310,14 +1617,21 @@ export const useGameActions = () => {
         actionDowntimeRemaining: downtime,
         stimulationBoost: boost,
         stimulationDaysRemaining: duration,
+        stimulationCount: (w.stimulationCount || 0) + 1,
       };
     }));
-    addNotification(t(`Well ${wellId}: Stimulation ($${(cost/1e6).toFixed(1)}M, +${(boost*100).toFixed(0)}% for ${Math.round(duration/365*10)/10}yr)`, `Скважина ${wellId}: стимуляция ($${(cost/1e6).toFixed(1)}M, +${(boost*100).toFixed(0)}% на ${Math.round(duration/365*10)/10} г.)`), 'info');
-    logDecision(t(`Stimulate ${wellId}`, `Стимуляция ${wellId}`), cost, t(`+${(boost*100).toFixed(0)}% boost for ${duration} days`, `+${(boost*100).toFixed(0)}% прирост на ${duration} дней`), t('Short-term gain', 'Краткосрочный эффект'));
+    consumeRigSlot();
+    const stimNum = stimCount + 1;
+    addNotification(t(`Well ${wellId}: Stimulation #${stimNum} ($${(cost/1e6).toFixed(1)}M, +${(boost*100).toFixed(0)}% for ${Math.round(duration/365*10)/10}yr)`, `Скважина ${wellId}: стимуляция #${stimNum} ($${(cost/1e6).toFixed(1)}M, +${(boost*100).toFixed(0)}% на ${Math.round(duration/365*10)/10} г.)`), 'info');
+    logDecision(t(`Stimulate #${stimNum} ${wellId}`, `Стимуляция #${stimNum} ${wellId}`), cost, t(`+${(boost*100).toFixed(0)}% boost for ${duration} days${bMult < 1 ? ` (diminished)` : ''}`, `+${(boost*100).toFixed(0)}% прирост на ${duration} дней${bMult < 1 ? ` (снижен)` : ''}`), t('Short-term gain', 'Краткосрочный эффект'));
   };
 
   const abandonWell = (wellId) => {
     if (dispatch('abandonWell', wellId) === '__dispatched__') return;
+    if (!checkRigSlot('abandon')) {
+      addNotification(t('No rig slots available this period!', 'Нет доступных буровых бригад в этом периоде!'), 'error');
+      return;
+    }
     const { costMin, costMax } = WELL_CONFIG.actions.abandon;
     const cost = Math.floor(costMin + Math.random() * (costMax - costMin));
 
@@ -1333,12 +1647,17 @@ export const useGameActions = () => {
     ));
     // Also remove any pending events for this well
     setPendingWellEvents(prev => prev.filter(e => e.wellId !== wellId));
+    consumeRigSlot();
     addNotification(t(`Well ${wellId} plugged & abandoned ($${(cost/1e6).toFixed(1)}M)`, `Скважина ${wellId} ликвидирована ($${(cost/1e6).toFixed(1)}M)`), 'warning');
     logDecision(t(`Abandon ${wellId}`, `Ликвидация ${wellId}`), cost, t('P&A complete', 'Ликвидация завершена'), t('Well removed', 'Скважина выведена'));
   };
 
   const repairWell = (wellId, eventId) => {
     if (dispatch('repairWell', wellId, eventId) === '__dispatched__') return;
+    if (!checkRigSlot('repair')) {
+      addNotification(t('No rig slots available this period!', 'Нет доступных буровых бригад в этом периоде!'), 'error');
+      return;
+    }
     const event = pendingWellEvents.find(e => e.id === eventId);
     if (!event) return;
 
@@ -1359,12 +1678,79 @@ export const useGameActions = () => {
       };
     }));
     setPendingWellEvents(prev => prev.filter(e => e.id !== eventId));
+    consumeRigSlot();
     addNotification(t(`Well ${wellId}: Repair started ($${(cost/1e6).toFixed(1)}M, ${event.repairDays || 7} days)`, `Скважина ${wellId}: ремонт начат ($${(cost/1e6).toFixed(1)}M, ${event.repairDays || 7} дней)`), 'info');
   };
 
   const dismissWellEvent = (eventId) => {
     if (dispatch('dismissWellEvent', eventId) === '__dispatched__') return;
     setPendingWellEvents(prev => prev.filter(e => e.id !== eventId));
+  };
+
+  const dismissWellReport = () => {
+    if (dispatch('dismissWellReport') === '__dispatched__') return;
+    setShowWellReport(false);
+    if (wellReport && !wellReport.success) {
+      // Re-drill success: transition to appraisal
+      // is already handled by drillAnotherWell setting state directly.
+      // For initial drill dry hole or re-drill dry hole:
+      if (gameState !== 'playing') {
+        setGameState('dry_hole');
+      }
+    } else if (wellReport && wellReport.success && gameState === 'dry_hole') {
+      // Re-drill success from dry hole screen
+      setGameState('playing');
+      setCurrentQuarterIndex(4);
+      setShowDecisionGate(false);
+    }
+  };
+
+  const continueProduction = () => {
+    if (dispatch('continueProduction') === '__dispatched__') return;
+    setProduction(prev => ({ ...prev, paused: false, rigSlotsUsed: 0 }));
+  };
+
+  const rentExtraRig = () => {
+    if (dispatch('rentExtraRig') === '__dispatched__') return;
+    const currentExtra = production.extraRigsRented || 0;
+    if (currentExtra >= RIG_OPERATIONS.rentalTiers.length - 1) {
+      addNotification(t('Maximum rigs already rented!', 'Максимум бригад уже арендовано!'), 'error');
+      return;
+    }
+    const nextTier = RIG_OPERATIONS.rentalTiers[currentExtra + 1];
+    const rentalCost = nextTier.costPerPeriod;
+    if (budget < rentalCost) {
+      addNotification(t('Insufficient budget for rig rental!', 'Недостаточно бюджета для аренды бригады!'), 'error');
+      return;
+    }
+    setBudget(prev => prev - rentalCost);
+    setTotalSpent(prev => prev + rentalCost);
+    setProduction(prev => ({
+      ...prev,
+      extraRigsRented: (prev.extraRigsRented || 0) + 1,
+      rigSlotsAvailable: RIG_OPERATIONS.baseRigCount + (prev.extraRigsRented || 0) + 1,
+    }));
+    addNotification(
+      t(`Extra rig rented ($${(rentalCost/1e6).toFixed(1)}M). Now ${currentExtra + 2} rigs available.`,
+        `Дополнительная бригада арендована ($${(rentalCost/1e6).toFixed(1)}M). Теперь ${currentExtra + 2} бригад.`),
+      'success'
+    );
+    logDecision(t('Rent extra rig', 'Аренда доп. бригады'), rentalCost, t(`${currentExtra + 2} rigs per period`, `${currentExtra + 2} бригад за период`), t('Recurring cost each period', 'Повторяющиеся расходы'));
+  };
+
+  const releaseExtraRig = () => {
+    if (dispatch('releaseExtraRig') === '__dispatched__') return;
+    const currentExtra = production.extraRigsRented || 0;
+    if (currentExtra <= 0) return;
+    setProduction(prev => ({
+      ...prev,
+      extraRigsRented: Math.max(0, (prev.extraRigsRented || 0) - 1),
+      rigSlotsAvailable: RIG_OPERATIONS.baseRigCount + Math.max(0, (prev.extraRigsRented || 0) - 1),
+    }));
+    addNotification(
+      t(`Extra rig released. Now ${currentExtra} rig(s).`, `Бригада отпущена. Теперь ${currentExtra} бригад.`),
+      'info'
+    );
   };
 
   // Decision gate handling
@@ -1440,6 +1826,7 @@ export const useGameActions = () => {
       return;
     }
 
+    const siteName = siteData2 ? (siteData2.labelRu || siteData2.label) : '';
     setDrillingInProgress({ type: 'solo', message: t('Drilling exploration well...', 'Бурение разведочной скважины...'), progress: 0 });
 
     let step = 0;
@@ -1457,9 +1844,10 @@ export const useGameActions = () => {
         setTotalSpent(prev => prev + cost);
 
         let prob = (projectData.probabilityOfSuccess || 0.20) * 0.85;
+        // Apply drill site probability modifier
+        if (siteData2) prob += siteData2.probMod;
         if (hasRole('geologist')) {
           prob += getRoleBonus('probabilityBoost');
-          prob = Math.min(0.95, prob);
         }
 
         // Apply seismic risk penalties
@@ -1478,7 +1866,7 @@ export const useGameActions = () => {
           });
           prob += totalPenalty;
         }
-        prob = Math.max(0.01, prob);
+        prob = Math.min(0.95, Math.max(0.01, prob));
 
         const success = Math.random() < prob;
 
@@ -1487,7 +1875,8 @@ export const useGameActions = () => {
           const minReserves = geo ? geo.reserveRangeMin : 10000000;
           const maxReserves = geo ? geo.reserveRangeMax : 60000000;
           const blockMult = projectData.blockReserveMultiplier || 1.0;
-          let reserves = Math.floor(Math.random() * (maxReserves - minReserves) + minReserves) * blockMult;
+          const siteMult = siteData2 ? siteData2.reserveMult : 1.0;
+          let reserves = Math.floor(Math.random() * (maxReserves - minReserves) + minReserves) * blockMult * siteMult;
 
           if (hasRole('geologist')) {
             const accuracyBonus = getRoleBonus('reserveAccuracy');
@@ -1524,20 +1913,46 @@ export const useGameActions = () => {
             riskDeclineBonus: redrillRiskDecline,
           }));
           setWells(prev => ({ ...prev, exploration: prev.exploration + 1, successful: prev.successful + 1 }));
-          setDryHoleHistory(prev => [...prev, { attempt: prev.length + 1, type: 'Solo Drill', cost, result: 'OIL FOUND', success: true }]);
+          setDryHoleHistory(prev => [...prev, { attempt: prev.length + 1, type: t('Solo Drill', 'Повторное бурение'), site: selectedDrillSite, cost, result: t('OIL FOUND', 'НЕФТЬ НАЙДЕНА'), success: true }]);
+
+          // Generate well report for re-drill success
+          const redrillReport = generateWellReport({
+            seismicInterpretation: redrillInterp,
+            geologicalType: projectData.geologicalType,
+            drillSite: selectedDrillSite,
+            success: true,
+            reserves: Math.floor(reserves),
+            oilQuality: quality,
+            drillingCost: cost,
+          });
+          setWellReport(redrillReport);
+          setShowWellReport(true);
+
           const qualityRu2 = quality === 'light' ? 'лёгкой' : quality === 'medium' ? 'средней' : 'тяжёлой';
           addNotification(t(`OIL DISCOVERED on re-drill! Estimated ${(reserves/1e6).toFixed(1)}M barrels of ${quality} crude`, `НЕФТЬ ОБНАРУЖЕНА при повторном бурении! Оценка ${(reserves/1e6).toFixed(1)}M баррелей ${qualityRu2} нефти`), 'success');
-          setGameState('playing');
-          setCurrentQuarterIndex(4);
-          setShowDecisionGate(false);
+          // Note: setGameState('playing') deferred to dismissWellReport
         } else {
           setWells(prev => ({ ...prev, exploration: prev.exploration + 1, dry: prev.dry + 1 }));
-          setDryHoleHistory(prev => [...prev, { attempt: prev.length + 1, type: 'Solo Drill', cost, result: 'DRY HOLE', success: false }]);
+          setDryHoleHistory(prev => [...prev, { attempt: prev.length + 1, type: t('Solo Drill', 'Повторное бурение'), site: selectedDrillSite, cost, result: t('DRY HOLE', 'СУХАЯ СКВАЖИНА'), success: false }]);
+
+          // Generate well report for re-drill failure
+          const redrillReportDry = generateWellReport({
+            seismicInterpretation: redrillInterp,
+            geologicalType: projectData.geologicalType,
+            drillSite: selectedDrillSite,
+            success: false,
+            reserves: null,
+            oilQuality: null,
+            drillingCost: cost,
+          });
+          setWellReport(redrillReportDry);
+          setShowWellReport(true);
+
           addNotification(t('Well was dry. Consider a different strategy.', 'Скважина сухая. Рассмотрите другую стратегию.'), 'warning');
         }
 
         logDecision(
-          t('Drill Another Well (Same Lease)', 'Бурение ещё одной скважины (та же лицензия)'),
+          t(`Drill Another Well at ${selectedDrillSite || '?'} (Same Lease)`, `Бурение на участке ${selectedDrillSite || '?'} (та же лицензия)`),
           cost,
           success ? t('Oil Discovered!', 'Нефть обнаружена!') : t('Dry Hole', 'Сухая скважина'),
           t('Re-drill risk on existing lease', 'Риск повторного бурения на текущей лицензии')
@@ -1656,13 +2071,39 @@ export const useGameActions = () => {
           }));
           setWells(prev => ({ ...prev, exploration: prev.exploration + 1, successful: prev.successful + 1 }));
           setDryHoleHistory(prev => [...prev, { attempt: prev.length + 1, type: 'Farm-Out', cost: ourCost, result: 'OIL FOUND (60/40)', success: true }]);
+
+          // Generate well report for farm-out success
+          const farmOutReport = generateWellReport({
+            seismicInterpretation: projectData.seismicInterpretation,
+            geologicalType: projectData.geologicalType,
+            drillSite: selectedDrillSite,
+            success: true,
+            reserves: Math.floor(reserves),
+            oilQuality: quality,
+            drillingCost: ourCost,
+          });
+          setWellReport(farmOutReport);
+          setShowWellReport(true);
+
           addNotification(t(`OIL DISCOVERED with partner! Your share: ${(reserves/1e6).toFixed(1)}M barrels (60/40 split)`, `НЕФТЬ ОБНАРУЖЕНА с партнёром! Ваша доля: ${(reserves/1e6).toFixed(1)}M баррелей (60/40)`), 'success');
-          setGameState('playing');
-          setCurrentQuarterIndex(4);
-          setShowDecisionGate(false);
+          // Note: state transition deferred to dismissWellReport
         } else {
           setWells(prev => ({ ...prev, exploration: prev.exploration + 1, dry: prev.dry + 1 }));
           setDryHoleHistory(prev => [...prev, { attempt: prev.length + 1, type: 'Farm-Out', cost: ourCost, result: 'DRY HOLE (shared loss)', success: false }]);
+
+          // Generate well report for farm-out failure
+          const farmOutReportDry = generateWellReport({
+            seismicInterpretation: projectData.seismicInterpretation,
+            geologicalType: projectData.geologicalType,
+            drillSite: selectedDrillSite,
+            success: false,
+            reserves: null,
+            oilQuality: null,
+            drillingCost: ourCost,
+          });
+          setWellReport(farmOutReportDry);
+          setShowWellReport(true);
+
           addNotification(t('Joint venture well was dry. Partner absorbs shared losses.', 'Совместная скважина сухая. Партнёр разделяет убытки.'), 'warning');
         }
 
@@ -1991,6 +2432,11 @@ export const useGameActions = () => {
     secureAppraisalLoan,
     appraisalPartner,
     executeWellDrilling,
+    sidetrackWell,
+    setWellCompletion,
+    setBatchCompletion,
+    setWellStartupGroup,
+    confirmWellReview,
     selectFacility,
     confirmFacilities,
     drillAnotherWell,
@@ -2007,6 +2453,10 @@ export const useGameActions = () => {
     abandonWell,
     repairWell,
     dismissWellEvent,
+    dismissWellReport,
+    continueProduction,
+    rentExtraRig,
+    releaseExtraRig,
     // Direct setter wrappers
     setSelectedSeismicPkg: (pkgId) => setSelectedSeismicPkg(pkgId),
     setSelectedContractor: (cId) => setSelectedContractor(cId),
@@ -2118,6 +2568,11 @@ export const useGameActions = () => {
     confirmWellZones,
     secureLoan,
     executeWellDrilling,
+    sidetrackWell,
+    setWellCompletion,
+    setBatchCompletion,
+    setWellStartupGroup,
+    confirmWellReview,
     selectFacility,
     confirmFacilities,
     // Gates
@@ -2137,6 +2592,11 @@ export const useGameActions = () => {
     abandonWell,
     repairWell,
     dismissWellEvent,
+    dismissWellReport,
+    continueProduction,
+    rentExtraRig,
+    releaseExtraRig,
+    checkRigSlot,
     // Export
     exportSession,
     // Authority (multiplayer)

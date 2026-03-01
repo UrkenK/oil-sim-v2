@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { QUARTERS } from '../constants/timeline';
 import { COSTS, LEASE_OPTIONS, calculateRoyaltyRate } from '../constants/economics';
 import { GEOLOGICAL_CHARACTERISTICS } from '../constants/geology';
-import { WELL_CONFIG, WELL_EVENTS, EVENT_CHECK_INTERVAL_DAYS } from '../constants/wellConfig';
+import { WELL_CONFIG, WELL_EVENTS, EVENT_CHECK_INTERVAL_DAYS, RIG_OPERATIONS } from '../constants/wellConfig';
 import { OIL_PRICE_CONFIG, selectMarketEvent, applyEventImpact, applyDailyDrift } from '../constants/oilMarket';
 import { useGame } from '../context/GameContext';
 import { useRoleHelpers } from './useRoleHelpers';
@@ -50,7 +50,8 @@ export const useProductionSimulation = () => {
 
   useEffect(() => {
     if (gameState !== 'playing' || currentQuarter.phase !== 'production' ||
-        production.daily <= 0 || production.days >= PRODUCTION_LIMIT_DAYS) {
+        production.daily <= 0 || production.days >= PRODUCTION_LIMIT_DAYS ||
+        production.paused) {
       return;
     }
 
@@ -102,6 +103,11 @@ export const useProductionSimulation = () => {
 
       const royaltyRate = calculateRoyaltyRate(royaltyOption, tickPrice);
 
+      // Pre-compute review point for outer rig cost logic
+      const reviewDaysOuter = projectData.productionReviewMode === 'annual' ? 365 : 182;
+      const isReviewPoint = projectData.productionReviewMode !== 'continuous'
+        && currentDay > 0 && currentDay % reviewDaysOuter === 0;
+
       if (isDetailedMode) {
         // ====== DETAILED MODE: Per-well simulation ======
 
@@ -112,7 +118,19 @@ export const useProductionSimulation = () => {
           const updated = prevWells.map(well => {
             if (well.status === 'abandoned' || well.status === 'failed') return well;
 
+            // Activate deferred wells when their startup day arrives
+            if (well.status === 'deferred') {
+              if (currentDay >= (well.startupDelay || 0)) {
+                // Activate now — continue to production logic below
+              } else {
+                return { ...well, dailyProduction: 0 };
+              }
+            }
+
             let w = { ...well };
+            if (w.status === 'deferred') {
+              w.status = WELL_CONFIG.STATUSES.PRODUCING;
+            }
 
             // Handle downtime countdown (workover/repair/stimulation)
             if (w.actionDowntimeRemaining > 0) {
@@ -272,6 +290,11 @@ export const useProductionSimulation = () => {
 
           const isMonthEnd = newDay > 0 && newDay % 30 === 0;
 
+          // Turn-based review pause
+          const reviewDays = projectData.productionReviewMode === 'annual' ? 365 : 182;
+          const isReviewPoint = projectData.productionReviewMode !== 'continuous'
+            && newDay > 0 && newDay % reviewDays === 0;
+
           return {
             ...prev,
             days: newDay,
@@ -280,6 +303,12 @@ export const useProductionSimulation = () => {
             totalOPEX: (prev.totalOPEX || 0) + dailyCost,
             totalRoyalties: (prev.totalRoyalties || 0) + royaltyCost,
             totalTax: (prev.totalTax || 0) + tax,
+            paused: isReviewPoint ? true : (prev.paused || false),
+            reviewPeriod: isReviewPoint ? Math.floor(newDay / reviewDays) : (prev.reviewPeriod || 0),
+            rigSlotsUsed: isReviewPoint ? 0 : (prev.rigSlotsUsed || 0),
+            rigSlotsAvailable: isReviewPoint
+              ? RIG_OPERATIONS.baseRigCount + (prev.extraRigsRented || 0)
+              : (prev.rigSlotsAvailable || 1),
             _monthRev: isMonthEnd ? 0 : newMonthRev,
             _monthOpex: isMonthEnd ? 0 : newMonthOpex,
             _monthRoyalties: isMonthEnd ? 0 : newMonthRoyalties,
@@ -293,6 +322,18 @@ export const useProductionSimulation = () => {
               : (prev.financialHistory || []),
           };
         });
+
+        // Recurring rig rental cost at review point
+        if (isReviewPoint && (production.extraRigsRented || 0) > 0) {
+          const rentalCost = RIG_OPERATIONS.rentalTiers[production.extraRigsRented]?.costPerPeriod || 0;
+          if (rentalCost > 0) {
+            setBudget(b => b - rentalCost);
+            addNotificationRef.current(tRef.current(
+              `Rig rental: -$${(rentalCost/1e6).toFixed(1)}M (${(production.extraRigsRented || 0) + 1} rigs)`,
+              `Аренда бригад: -$${(rentalCost/1e6).toFixed(1)}M (${(production.extraRigsRented || 0) + 1} бригад)`
+            ), 'warning');
+          }
+        }
 
       } else {
         // ====== AGGREGATE MODE: Original code (unchanged) ======
@@ -333,6 +374,11 @@ export const useProductionSimulation = () => {
 
           const isMonthEnd = newDay > 0 && newDay % 30 === 0;
 
+          // Turn-based review pause
+          const reviewDays = projectData.productionReviewMode === 'annual' ? 365 : 182;
+          const isReviewPoint = projectData.productionReviewMode !== 'continuous'
+            && newDay > 0 && newDay % reviewDays === 0;
+
           return {
             ...prev,
             days: newDay,
@@ -341,6 +387,12 @@ export const useProductionSimulation = () => {
             totalOPEX: (prev.totalOPEX || 0) + dailyCost,
             totalRoyalties: (prev.totalRoyalties || 0) + royaltyCost,
             totalTax: (prev.totalTax || 0) + tax,
+            paused: isReviewPoint ? true : (prev.paused || false),
+            reviewPeriod: isReviewPoint ? Math.floor(newDay / reviewDays) : (prev.reviewPeriod || 0),
+            rigSlotsUsed: isReviewPoint ? 0 : (prev.rigSlotsUsed || 0),
+            rigSlotsAvailable: isReviewPoint
+              ? RIG_OPERATIONS.baseRigCount + (prev.extraRigsRented || 0)
+              : (prev.rigSlotsAvailable || 1),
             _monthRev: isMonthEnd ? 0 : newMonthRev,
             _monthOpex: isMonthEnd ? 0 : newMonthOpex,
             _monthRoyalties: isMonthEnd ? 0 : newMonthRoyalties,
@@ -358,7 +410,7 @@ export const useProductionSimulation = () => {
     }, 50);
 
     return () => clearInterval(interval);
-  }, [gameState, currentQuarter.phase, production.daily, production.days]);
+  }, [gameState, currentQuarter.phase, production.daily, production.days, production.paused]);
 };
 
 export { PRODUCTION_LIMIT_DAYS };

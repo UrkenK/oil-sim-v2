@@ -7,6 +7,7 @@ import { useGameActions } from '../../hooks/useGameActions';
 import { useAuthority } from '../../hooks/useAuthority';
 import { useTranslation } from '../../i18n/I18nProvider';
 import RoleSection from '../game/RoleSection';
+import WellReviewPanel from './WellReviewPanel';
 
 const H1Y3Construction = () => {
   const {
@@ -74,7 +75,7 @@ const H1Y3Construction = () => {
           </div>
           <div>
             <span className="text-slate-400">{t('Target Production:', 'Целевая добыча:')}</span>
-            <div className="font-bold">{plan.estimatedProduction.toLocaleString()} bpd</div>
+            <div className="font-bold">{plan.estimatedProduction.toLocaleString()} {t('bpd', 'б/д')}</div>
           </div>
         </div>
       </div>
@@ -295,8 +296,13 @@ const H1Y3Construction = () => {
         </>
       )}
 
+      {/* ===== PHASE 1.5: Well Review ===== */}
+      {projectData.wellsComplete && !projectData.wellReviewComplete && (
+        <WellReviewPanel />
+      )}
+
       {/* ===== PHASE 2: Facility Selection ===== */}
-      {projectData.wellsComplete && !projectData.facilitiesComplete && (
+      {projectData.wellReviewComplete && !projectData.facilitiesComplete && (
         <RoleSection roles={['operations', 'engineer']} className="space-y-4">
           <div className="flex items-center gap-2 mb-1">
             <CheckCircle size={20} className="text-emerald-400" />
@@ -382,7 +388,7 @@ const H1Y3Construction = () => {
                     <div className="text-[10px] text-slate-500">{t('Production impact', 'Влияние на добычу')}</div>
                     <div className={`text-sm font-bold ${combinedProdMod > 0 ? 'text-emerald-400' : combinedProdMod < 0 ? 'text-red-400' : 'text-slate-400'}`}>
                       {combinedProdMod >= 0 ? '+' : ''}{(combinedProdMod * 100).toFixed(0)}%
-                      {prodDelta !== 0 && <span className="text-[10px] font-normal ml-1">({prodDelta > 0 ? '+' : ''}{prodDelta.toLocaleString()} bpd)</span>}
+                      {prodDelta !== 0 && <span className="text-[10px] font-normal ml-1">({prodDelta > 0 ? '+' : ''}{prodDelta.toLocaleString()} {t('bpd', 'б/д')})</span>}
                     </div>
                   </div>
                 </div>

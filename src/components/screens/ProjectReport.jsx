@@ -12,6 +12,15 @@ const ProjectReport = ({ data, onClose, onExport }) => {
 
   const { t, ts } = useTranslation();
 
+  const obsLabel = (id) => {
+    const map = {
+      yes: t('Yes', 'Да'), maybe: t('Maybe', 'Возможно'), no: t('No', 'Нет'),
+      shallow: t('Shallow', 'Мелко'), medium: t('Medium', 'Средне'), deep: t('Deep', 'Глубоко'),
+      promising: t('Promising', 'Перспективно'), uncertain: t('Uncertain', 'Неопределённо'), poor: t('Poor', 'Неблагоприятно'),
+    };
+    return map[id] || id || '—';
+  };
+
   const financialHistory = production?.financialHistory || [];
   const sortedDecisions = [...decisions].reverse();
   const geo = projectData.geologicalType ? GEOLOGICAL_CHARACTERISTICS[projectData.geologicalType] : null;
@@ -414,11 +423,11 @@ const ProjectReport = ({ data, onClose, onExport }) => {
               <div className="mb-4">
                 <div className="text-sm font-bold text-blue-400 mb-2">{t('Seismic Observations (Q2)', 'Сейсмические наблюдения (Ф2)')}</div>
                 <div className="grid grid-cols-2 gap-2 text-xs bg-slate-900/50 rounded p-3">
-                  <div>{t('Structure visible:', 'Видна структура:')} <span className="text-blue-300 capitalize">{seismicObservations.structureVisible || '—'}</span></div>
-                  <div>{t('Amplitude anomaly:', 'Амплитудная аномалия:')} <span className="text-blue-300 capitalize">{seismicObservations.amplitudeAnomaly || '—'}</span></div>
-                  <div>{t('Faults visible:', 'Видны разломы:')} <span className="text-blue-300 capitalize">{seismicObservations.faultsVisible || '—'}</span></div>
-                  <div>{t('Est. depth:', 'Ожидаемая глубина:')} <span className="text-blue-300 capitalize">{seismicObservations.estimatedDepth || '—'}</span></div>
-                  <div className="col-span-2">{t('Overall:', 'Итого:')} <span className="text-blue-300 capitalize font-bold">{seismicObservations.overallAssessment}</span></div>
+                  <div>{t('Structure visible:', 'Видна структура:')} <span className="text-blue-300">{obsLabel(seismicObservations.structureVisible)}</span></div>
+                  <div>{t('Amplitude anomaly:', 'Амплитудная аномалия:')} <span className="text-blue-300">{obsLabel(seismicObservations.amplitudeAnomaly)}</span></div>
+                  <div>{t('Faults visible:', 'Видны разломы:')} <span className="text-blue-300">{obsLabel(seismicObservations.faultsVisible)}</span></div>
+                  <div>{t('Est. depth:', 'Ожидаемая глубина:')} <span className="text-blue-300">{obsLabel(seismicObservations.estimatedDepth)}</span></div>
+                  <div className="col-span-2">{t('Overall:', 'Итого:')} <span className="text-blue-300 font-bold">{obsLabel(seismicObservations.overallAssessment)}</span></div>
                 </div>
               </div>
             )}

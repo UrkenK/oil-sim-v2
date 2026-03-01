@@ -1,24 +1,30 @@
 import React from 'react';
 import { AlertTriangle, RefreshCw, Users, MapPin } from 'lucide-react';
-import { GEOLOGICAL_CHARACTERISTICS } from '../../constants/geology';
+import { GEOLOGICAL_CHARACTERISTICS, DRILL_SITES } from '../../constants/geology';
 import { COSTS } from '../../constants/economics';
 import { useGame } from '../../context/GameContext';
 import { useGameActions } from '../../hooks/useGameActions';
 import { useAuthority } from '../../hooks/useAuthority';
 import { useTranslation } from '../../i18n/I18nProvider';
 import RoleSection from '../game/RoleSection';
+import DrillSiteMap from '../visualizations/DrillSiteMap';
 
 const DryHoleScreen = () => {
   const {
     budget, totalSpent, wells,
     projectData, drillingInProgress, dryHoleHistory,
+    selectedDrillSite,
   } = useGame();
   const {
     applyGeoCost, drillAnotherWell, relocateExploration,
-    farmOut, abandonProject,
+    farmOut, abandonProject, dispatchSetSelectedDrillSite,
   } = useGameActions();
   const { authProps } = useAuthority();
   const { t, ts } = useTranslation();
+
+  // Which sites have already been tried
+  const triedSites = [...new Set(dryHoleHistory.filter(h => h.site).map(h => h.site))];
+  const currentSiteData = selectedDrillSite && DRILL_SITES[selectedDrillSite] ? DRILL_SITES[selectedDrillSite] : null;
 
   return (
     <div className="bg-slate-800 rounded-xl p-8 border-4 border-orange-500 relative">
@@ -79,6 +85,7 @@ const DryHoleScreen = () => {
                 <div className="flex items-center gap-2">
                   <span className="font-bold text-slate-300">#{h.attempt}</span>
                   <span className="text-slate-400">{h.type}</span>
+                  {h.site && <span className="text-blue-400">({t('Site', 'Уч.')} {h.site})</span>}
                 </div>
                 <div className="flex items-center gap-3">
                   <span className="text-orange-400">${(h.cost/1e6).toFixed(1)}M</span>
@@ -92,8 +99,8 @@ const DryHoleScreen = () => {
 
       <h3 className="text-xl font-bold mb-4 text-center">{t('Choose Your Strategy', 'Выберите стратегию')}</h3>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
-        {/* Option 1: Drill another well */}
+      {/* Option 1: Drill another well — with site selection (full width) */}
+      <div className="mb-6">
         <RoleSection roles="engineer" className="bg-slate-700/50 rounded-lg p-6 border-2 border-slate-600 hover:border-blue-500 transition-all">
           <div className="flex items-center gap-3 mb-3">
             <RefreshCw className="text-blue-400" size={28} />
@@ -101,44 +108,90 @@ const DryHoleScreen = () => {
           </div>
           <p className="text-sm text-slate-300 mb-3">
             {t(
-              'Try a different location on the same lease. Seismic data suggests other potential targets.',
-              'Попробовать другое место на том же участке. Сейсмические данные указывают на другие потенциальные цели.'
+              'Select a different drill site on the same lease. Seismic data suggests other potential targets.',
+              'Выберите другой участок на той же лицензии. Сейсмические данные указывают на другие потенциальные цели.'
             )}
           </p>
-          <div className="text-xs text-slate-400 space-y-1 mb-4">
-            <div className="flex justify-between">
-              <span>{t('Cost:', 'Стоимость:')}</span>
-              <span className="text-orange-400 font-semibold">
-                ~${(applyGeoCost(COSTS.explorationWell, 'explorationWell')/1e6).toFixed(1)}M
-              </span>
+
+          {/* Tried sites warning */}
+          {triedSites.length > 0 && (
+            <div className="bg-orange-900/20 border border-orange-700/50 rounded-lg p-2 mb-3 text-xs text-orange-300">
+              {t('Already drilled at:', 'Уже бурили на:')} {triedSites.map(s => t(`Site ${s}`, `Уч. ${s}`)).join(', ')}
             </div>
-            <div className="flex justify-between">
-              <span>{t('Success probability:', 'Вероятность успеха:')}</span>
-              <span className="text-yellow-400 font-semibold">{t('Reduced (prior miss)', 'Снижена (предыдущий промах)')}</span>
-            </div>
-            <div className="flex justify-between">
-              <span>{t('Risk:', 'Риск:')}</span>
-              <span className="text-red-400">{t('High — same geological area', 'Высокий — та же геологическая область')}</span>
-            </div>
-          </div>
-          {budget < applyGeoCost(COSTS.explorationWell, 'explorationWell') && (
+          )}
+
+          {/* Drill site map */}
+          <DrillSiteMap
+            geoType={projectData.geologicalType}
+            selected={selectedDrillSite}
+            onSelect={dispatchSetSelectedDrillSite}
+          />
+
+          {/* Cost/probability info for selected site */}
+          {currentSiteData && (() => {
+            const siteCost = applyGeoCost(COSTS.explorationWell, 'explorationWell') * currentSiteData.costMult;
+            const wasTried = triedSites.includes(selectedDrillSite);
+            return (
+              <div className="text-xs text-slate-400 space-y-1 mb-4">
+                <div className="flex justify-between">
+                  <span>{t('Cost:', 'Стоимость:')}</span>
+                  <span className="text-orange-400 font-semibold">
+                    ~${(siteCost/1e6).toFixed(1)}M
+                    {currentSiteData.costMult !== 1 && <span className="text-slate-500 ml-1">(×{currentSiteData.costMult.toFixed(2)})</span>}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span>{t('Probability modifier:', 'Модификатор вероятности:')}</span>
+                  <span className={`font-semibold ${currentSiteData.probMod > 0 ? 'text-emerald-400' : currentSiteData.probMod < 0 ? 'text-red-400' : 'text-slate-300'}`}>
+                    {currentSiteData.probMod >= 0 ? '+' : ''}{(currentSiteData.probMod * 100).toFixed(0)}%
+                    <span className="text-yellow-500 ml-1">({t('×0.85 re-drill penalty', '×0.85 штраф повторного бурения')})</span>
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span>{t('Reserve potential:', 'Потенциал запасов:')}</span>
+                  <span className={`font-semibold ${currentSiteData.reserveMult > 1 ? 'text-emerald-400' : currentSiteData.reserveMult < 1 ? 'text-orange-400' : 'text-slate-300'}`}>
+                    ×{currentSiteData.reserveMult.toFixed(2)}
+                  </span>
+                </div>
+                {wasTried && (
+                  <div className="flex items-center gap-1 text-yellow-400 font-semibold">
+                    <AlertTriangle size={12} />
+                    {t('This site was already drilled without success!', 'На этом участке уже бурили безуспешно!')}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+
+          {!currentSiteData && (
+            <div className="text-xs text-slate-500 mb-4">{t('Select a drill site on the map above', 'Выберите участок на карте выше')}</div>
+          )}
+
+          {currentSiteData && budget < applyGeoCost(COSTS.explorationWell, 'explorationWell') * currentSiteData.costMult && (
             <div className="bg-red-900/30 border border-red-700 rounded-lg p-2 mb-3 text-xs text-red-300 flex items-center gap-2">
               <AlertTriangle size={14} />
               <span>{t(
-                `Insufficient budget. Need $${(applyGeoCost(COSTS.explorationWell, 'explorationWell')/1e6).toFixed(1)}M but only $${(budget/1e6).toFixed(1)}M available.`,
-                `Недостаточно средств. Нужно $${(applyGeoCost(COSTS.explorationWell, 'explorationWell')/1e6).toFixed(1)}M, доступно только $${(budget/1e6).toFixed(1)}M.`
+                `Insufficient budget. Need $${(applyGeoCost(COSTS.explorationWell, 'explorationWell') * currentSiteData.costMult /1e6).toFixed(1)}M but only $${(budget/1e6).toFixed(1)}M available.`,
+                `Недостаточно средств. Нужно $${(applyGeoCost(COSTS.explorationWell, 'explorationWell') * currentSiteData.costMult /1e6).toFixed(1)}M, доступно только $${(budget/1e6).toFixed(1)}M.`
               )}</span>
             </div>
           )}
           <button
             onClick={drillAnotherWell}
-            disabled={budget < applyGeoCost(COSTS.explorationWell, 'explorationWell') || drillingInProgress || authProps('drillAnotherWell').disabled}
+            disabled={!selectedDrillSite || (currentSiteData && budget < applyGeoCost(COSTS.explorationWell, 'explorationWell') * currentSiteData.costMult) || drillingInProgress || authProps('drillAnotherWell').disabled}
             title={authProps('drillAnotherWell').title}
             className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-slate-600 disabled:cursor-not-allowed text-white font-bold py-3 rounded-lg transition-all"
           >
-            {budget < applyGeoCost(COSTS.explorationWell, 'explorationWell') ? t('Insufficient Budget', 'Недостаточно средств') : t('Drill New Target', 'Бурить новую цель')}
+            {!selectedDrillSite
+              ? t('Select a Drill Site', 'Выберите участок')
+              : currentSiteData && budget < applyGeoCost(COSTS.explorationWell, 'explorationWell') * currentSiteData.costMult
+                ? t('Insufficient Budget', 'Недостаточно средств')
+                : t(`Drill at Site ${selectedDrillSite}`, `Бурить на участке ${selectedDrillSite}`)}
           </button>
         </RoleSection>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
         {/* Option 2: Farm-out */}
         <RoleSection roles="finance" className="bg-slate-700/50 rounded-lg p-6 border-2 border-slate-600 hover:border-purple-500 transition-all">
           <div className="flex items-center gap-3 mb-3">

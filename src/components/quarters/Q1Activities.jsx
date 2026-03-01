@@ -86,7 +86,7 @@ const Q1Activities = () => {
                     <div className="flex justify-between">
                       <span className="text-slate-400">{t('Reserve Size', 'Размер запасов')} <span className="text-slate-500">{t('(potential volume)', '(потенциальный объём)')}</span>:</span>
                       <span className="font-semibold text-blue-400">
-                        {(geo.reserveRangeMin/1e6).toFixed(0)}-{(geo.reserveRangeMax/1e6).toFixed(0)}M bbl
+                        {(geo.reserveRangeMin/1e6).toFixed(0)}-{(geo.reserveRangeMax/1e6).toFixed(0)}M {t('bbl', 'бар')}
                       </span>
                     </div>
                     <div className="flex justify-between">

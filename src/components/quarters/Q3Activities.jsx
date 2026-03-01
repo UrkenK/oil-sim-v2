@@ -29,6 +29,24 @@ const Q3Activities = () => {
   const { authProps } = useAuthority();
   const { t, ts } = useTranslation();
 
+  const obsLabel = (id) => {
+    const map = {
+      strong: t('Strong', 'Сильная'), moderate: t('Moderate', 'Умеренная'), weak: t('Weak', 'Слабая'),
+      likely: t('Likely sealed', 'Вероятно герметичны'), uncertain: t('Uncertain', 'Неопределённо'),
+      anticline: t('Anticline', 'Антиклиналь'), 'fault trap': t('Fault trap', 'Сбросовая ловушка'), 'stratigraphic trap': t('Stratigraphic trap', 'Стратиграфическая ловушка'),
+    };
+    return map[id] || id || '—';
+  };
+
+  const dhiLabel = (dhi) => {
+    const map = {
+      'Flat spot (fluid contact)': t('Flat spot (fluid contact)', 'Плоское пятно (контакт флюидов)'),
+      'Bright spot (gas accumulation)': t('Bright spot (gas accumulation)', 'Яркое пятно (газовая шапка)'),
+      'Amplitude anomaly': t('Amplitude anomaly', 'Амплитудная аномалия'),
+    };
+    return map[dhi] || dhi;
+  };
+
   return (
     <div className="bg-slate-800 rounded-xl p-6 border border-slate-700">
       <h3 className="text-xl font-bold mb-4">{t('Q3 Activities: Seismic Interpretation & Analysis', 'Фаза 3: Интерпретация сейсмических данных')}</h3>
@@ -69,13 +87,13 @@ const Q3Activities = () => {
                   <div className="flex justify-between">
                     <span className="text-slate-400">{t('Closure Area', 'Площадь замыкания')}:</span>
                     <span className="text-blue-300">
-                      {projectData.seismicInterpretation.closureArea} acres
+                      {projectData.seismicInterpretation.closureArea} {t('acres', 'акров')}
                     </span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-slate-400">{t('Trap Type', 'Тип ловушки')}:</span>
-                    <span className="text-emerald-300 capitalize">
-                      {projectData.seismicInterpretation.structuralType}
+                    <span className="text-emerald-300">
+                      {obsLabel(projectData.seismicInterpretation.structuralType)}
                     </span>
                   </div>
                   <div className="flex justify-between">
@@ -97,7 +115,7 @@ const Q3Activities = () => {
                     </div>
                     <div className="space-y-1 text-xs">
                       {projectData.seismicInterpretation.dhiTypes.map((dhi, idx) => (
-                        <div key={idx} className="text-slate-300">• {dhi}</div>
+                        <div key={idx} className="text-slate-300">• {dhiLabel(dhi)}</div>
                       ))}
                     </div>
                   </div>
@@ -112,7 +130,7 @@ const Q3Activities = () => {
                     <span className="text-slate-400">{t('Amplitude Anomaly', 'Амплитудная аномалия')}:</span>
                     <span className={projectData.seismicInterpretation.amplitudeAnomaly ? 'text-emerald-400' : 'text-slate-500'}>
                       {projectData.seismicInterpretation.amplitudeAnomaly ?
-                        `${projectData.seismicInterpretation.amplitudeStrength}` : t('None', 'Нет')}
+                        obsLabel(projectData.seismicInterpretation.amplitudeStrength) : t('None', 'Нет')}
                     </span>
                   </div>
                   <div className="flex justify-between">
@@ -151,7 +169,7 @@ const Q3Activities = () => {
                     <span className={
                       projectData.seismicInterpretation.faultSealing === 'likely' ? 'text-emerald-400' : 'text-yellow-400'
                     }>
-                      {projectData.seismicInterpretation.faultSealing}
+                      {obsLabel(projectData.seismicInterpretation.faultSealing)}
                     </span>
                   </div>
                 </div>
@@ -198,7 +216,7 @@ const Q3Activities = () => {
                       const effect = RISK_EFFECTS[risk];
                       return (
                         <li key={idx}>
-                          <div className="text-red-300 font-semibold">• {risk}</div>
+                          <div className="text-red-300 font-semibold">• {effect ? ts(effect, 'name') : risk}</div>
                           {effect && (
                             <div className="ml-3 mt-0.5 space-y-0.5">
                               <div className="text-slate-400">

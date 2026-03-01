@@ -47,6 +47,11 @@ const ACTION_AUTHORITY = {
   setLoanAssessment: ['any'],
   secureLoan: ['finance'],
   executeWellDrilling: ['engineer'],
+  sidetrackWell: ['engineer'],
+  setWellCompletion: ['engineer', 'operations'],
+  setBatchCompletion: ['engineer', 'operations'],
+  setWellStartupGroup: ['operations', 'engineer'],
+  confirmWellReview: ['operations'],
   selectFacility: ['operations', 'engineer'],
   confirmFacilities: ['operations'],
 
@@ -58,6 +63,10 @@ const ACTION_AUTHORITY = {
   abandonWell: ['operations', 'finance'],
   repairWell: ['engineer', 'operations'],
   dismissWellEvent: ['operations'],
+  dismissWellReport: ['any'],
+  continueProduction: ['operations', 'engineer'],
+  rentExtraRig: ['operations', 'finance'],
+  releaseExtraRig: ['operations', 'finance'],
 
   // Dry hole
   drillAnotherWell: ['engineer'],

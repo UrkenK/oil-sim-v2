@@ -45,11 +45,11 @@ const H1Y2Appraisal = () => {
         <div className="grid grid-cols-3 gap-3 text-sm">
           <div>
             <span className="text-slate-400">{t('Reserve Estimate:', 'Оценка запасов:')}</span>
-            <div className="font-bold text-lg">{(projectData.reserveEstimate/1e6).toFixed(1)}M bbl</div>
+            <div className="font-bold text-lg">{(projectData.reserveEstimate/1e6).toFixed(1)}M {t('bbl', 'бар')}</div>
           </div>
           <div>
             <span className="text-slate-400">{t('Oil Quality:', 'Качество нефти:')}</span>
-            <div className="font-bold text-lg capitalize">{projectData.oilQuality}</div>
+            <div className="font-bold text-lg">{projectData.oilQuality === 'light' ? t('Light', 'Лёгкая') : projectData.oilQuality === 'medium' ? t('Medium', 'Средняя') : t('Heavy', 'Тяжёлая')}</div>
           </div>
           <div>
             <span className="text-slate-400">{t('Probability of Success:', 'Вероятность успеха:')}</span>
@@ -384,11 +384,11 @@ const H1Y2Appraisal = () => {
                   </div>
                   <div className="flex justify-between">
                     <span>{t('Current reserves:', 'Текущие запасы:')}</span>
-                    <span className="font-semibold">{(projectData.reserveEstimate/1e6).toFixed(1)}M bbl</span>
+                    <span className="font-semibold">{(projectData.reserveEstimate/1e6).toFixed(1)}M {t('bbl', 'бар')}</span>
                   </div>
                   <div className="flex justify-between">
                     <span>{t('After partner:', 'После партнёра:')}</span>
-                    <span className="text-yellow-400 font-semibold">{(projectData.reserveEstimate * 0.75/1e6).toFixed(1)}M bbl</span>
+                    <span className="text-yellow-400 font-semibold">{(projectData.reserveEstimate * 0.75/1e6).toFixed(1)}M {t('bbl', 'бар')}</span>
                   </div>
                   <div className="border-t border-slate-700 my-2"></div>
                   <div className="flex justify-between">
@@ -462,15 +462,15 @@ const H1Y2Appraisal = () => {
           <div className="grid grid-cols-3 gap-2 text-sm">
             <div className="text-center">
               <div className="text-slate-400 text-xs">{t('P10 (low)', 'P10 (мин.)')}</div>
-              <div className="font-bold text-yellow-400">{((projectData.appraisalP10 || projectData.reserveEstimate * 0.7)/1e6).toFixed(1)}M bbl</div>
+              <div className="font-bold text-yellow-400">{((projectData.appraisalP10 || projectData.reserveEstimate * 0.7)/1e6).toFixed(1)}M {t('bbl', 'бар')}</div>
             </div>
             <div className="text-center">
               <div className="text-slate-400 text-xs">{t('P50 (most likely)', 'P50 (наиб. вероятн.)')}</div>
-              <div className="font-bold text-emerald-400 text-lg">{((projectData.appraisalP50 || projectData.reserveEstimate)/1e6).toFixed(1)}M bbl</div>
+              <div className="font-bold text-emerald-400 text-lg">{((projectData.appraisalP50 || projectData.reserveEstimate)/1e6).toFixed(1)}M {t('bbl', 'бар')}</div>
             </div>
             <div className="text-center">
               <div className="text-slate-400 text-xs">{t('P90 (high)', 'P90 (макс.)')}</div>
-              <div className="font-bold text-blue-400">{((projectData.appraisalP90 || projectData.reserveEstimate * 1.3)/1e6).toFixed(1)}M bbl</div>
+              <div className="font-bold text-blue-400">{((projectData.appraisalP90 || projectData.reserveEstimate * 1.3)/1e6).toFixed(1)}M {t('bbl', 'бар')}</div>
             </div>
           </div>
           <div className="text-xs text-slate-500 mt-2 text-center">
@@ -479,6 +479,160 @@ const H1Y2Appraisal = () => {
           </div>
         </div>
       )}
+
+      {/* Technical Appraisal Data Panel */}
+      {projectData.appraisalComplete && projectData.appraisalTechData && (() => {
+        const td = projectData.appraisalTechData;
+        const res = td.reservoir;
+        const st = td.stoiip;
+        const rf = td.recoveryFactor;
+        const wt = td.wellTest;
+        const pvt = td.pvt;
+        return (
+          <div className="bg-slate-900/60 border border-slate-600 rounded-lg p-4 mb-4 space-y-4">
+            {/* Reservoir Parameters */}
+            <div>
+              <h4 className="font-bold text-blue-400 mb-2 text-sm">{t('Reservoir Parameters', 'Параметры коллектора')}</h4>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <div className="bg-slate-800 rounded-lg p-3 text-center">
+                  <div className="text-lg font-bold text-white">{res.netPay} {t('m', 'м')}</div>
+                  <div className="text-xs text-slate-400">{t('Net Pay', 'Эфф. мощность')}</div>
+                  <div className="text-[10px] text-slate-500">h<sub>eff</sub> (NTG {res.ntg})</div>
+                </div>
+                <div className="bg-slate-800 rounded-lg p-3 text-center">
+                  <div className="text-lg font-bold text-white">{res.porosity}%</div>
+                  <div className="text-xs text-slate-400">{t('Porosity', 'Пористость')}</div>
+                  <div className="text-[10px] text-slate-500">φ</div>
+                </div>
+                <div className="bg-slate-800 rounded-lg p-3 text-center">
+                  <div className="text-lg font-bold text-white">{res.permeability} {t('mD', 'мД')}</div>
+                  <div className="text-xs text-slate-400">{t('Permeability', 'Проницаемость')}</div>
+                  <div className="text-[10px] text-slate-500">k</div>
+                </div>
+                <div className="bg-slate-800 rounded-lg p-3 text-center">
+                  <div className="text-lg font-bold text-white">{res.waterSaturation} / {res.oilSaturation}</div>
+                  <div className="text-xs text-slate-400">Sw / So</div>
+                  <div className="text-[10px] text-slate-500">{t('Saturation', 'Насыщенность')}</div>
+                </div>
+              </div>
+            </div>
+
+            {/* STOIIP Volumetric */}
+            <div>
+              <h4 className="font-bold text-amber-400 mb-2 text-sm">{t('STOIIP — Volumetric Calculation', 'STOIIP — Объёмный расчёт')}</h4>
+              <div className="bg-slate-800 rounded-lg p-3">
+                <div className="font-mono text-xs text-slate-300 mb-2">
+                  STOIIP = (A × h × φ × S<sub>o</sub>) / B<sub>o</sub>
+                </div>
+                <div className="font-mono text-xs text-amber-300 mb-3">
+                  = ({st.areaAcres}{t('ac', 'акр')} × {st.netPay}{t('m', 'м')} × {(st.porosity / 100).toFixed(3)} × {st.oilSaturation}) / {st.bo}
+                </div>
+                <div className="grid grid-cols-3 gap-3 text-sm">
+                  <div className="text-center">
+                    <div className="font-bold text-amber-400">{(st.stoiipBbl / 1e6).toFixed(1)}M {t('bbl', 'бар')}</div>
+                    <div className="text-xs text-slate-400">{t('STOIIP (in-place)', 'STOIIP (на месте)')}</div>
+                  </div>
+                  <div className="text-center">
+                    <div className="font-bold text-emerald-400">{(rf.rf * 100).toFixed(1)}%</div>
+                    <div className="text-xs text-slate-400">{t('Recovery Factor', 'Коэф. извлечения')}</div>
+                    <div className="text-[10px] text-slate-500">{t(rf.method, rf.methodRu)}</div>
+                  </div>
+                  <div className="text-center">
+                    <div className="font-bold text-emerald-300">{(rf.recoverableReserves / 1e6).toFixed(1)}M {t('bbl', 'бар')}</div>
+                    <div className="text-xs text-slate-400">{t('Recoverable', 'Извлекаемые')}</div>
+                    <div className="text-[10px] text-slate-500">
+                      {t('vs P50:', 'ср. P50:')} {(rf.reserveEstimateP50 / 1e6).toFixed(1)}M
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* PVT Properties */}
+            <div>
+              <h4 className="font-bold text-purple-400 mb-2 text-sm">{t('PVT Properties', 'PVT-свойства')}</h4>
+              <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                <div className="bg-slate-800 rounded-lg p-2 text-center">
+                  <div className="font-bold text-white text-sm">{pvt.apiGravity}°</div>
+                  <div className="text-[10px] text-slate-400">API</div>
+                </div>
+                <div className="bg-slate-800 rounded-lg p-2 text-center">
+                  <div className="font-bold text-white text-sm">{pvt.gor}</div>
+                  <div className="text-[10px] text-slate-400">{t('GOR scf/bbl', 'ГФ м³/м³')}</div>
+                </div>
+                <div className="bg-slate-800 rounded-lg p-2 text-center">
+                  <div className="font-bold text-white text-sm">{pvt.viscosity} {t('cP', 'сПз')}</div>
+                  <div className="text-[10px] text-slate-400">{t('Viscosity', 'Вязкость')}</div>
+                </div>
+                <div className="bg-slate-800 rounded-lg p-2 text-center">
+                  <div className="font-bold text-white text-sm">{pvt.bo}</div>
+                  <div className="text-[10px] text-slate-400">B<sub>o</sub></div>
+                </div>
+                <div className="bg-slate-800 rounded-lg p-2 text-center">
+                  <div className="font-bold text-white text-sm">{pvt.bubblePointPressure} {t('MPa', 'МПа')}</div>
+                  <div className="text-[10px] text-slate-400">{t('Pb', 'Рнас')}</div>
+                </div>
+                <div className="bg-slate-800 rounded-lg p-2 text-center">
+                  <div className="font-bold text-white text-sm">{pvt.oilDensity}</div>
+                  <div className="text-[10px] text-slate-400">{t('kg/m³', 'кг/м³')}</div>
+                </div>
+              </div>
+            </div>
+
+            {/* Well Test Results */}
+            {wt && (
+              <div>
+                <h4 className="font-bold text-cyan-400 mb-2 text-sm">{t('Well Test Results', 'Результаты испытания пласта')}</h4>
+                <div className={`grid gap-2 ${wt.skinFactor !== undefined ? 'grid-cols-3 sm:grid-cols-6' : 'grid-cols-3'}`}>
+                  <div className="bg-slate-800 rounded-lg p-2 text-center">
+                    <div className="font-bold text-white text-sm">{wt.ip}</div>
+                    <div className="text-[10px] text-slate-400">{t('IP (bpd)', 'Нач. дебит (б/д)')}</div>
+                  </div>
+                  <div className="bg-slate-800 rounded-lg p-2 text-center">
+                    <div className="font-bold text-white text-sm">{wt.reservoirPressureMPa} {t('MPa', 'МПа')}</div>
+                    <div className="text-[10px] text-slate-400">{t('Pres', 'Рпл')}</div>
+                  </div>
+                  <div className="bg-slate-800 rounded-lg p-2 text-center">
+                    <div className="font-bold text-white text-sm">{wt.kh}</div>
+                    <div className="text-[10px] text-slate-400">{t('kh (mD·m)', 'kh (мД·м)')}</div>
+                  </div>
+                  {wt.skinFactor !== undefined && (
+                    <>
+                      <div className="bg-slate-800 rounded-lg p-2 text-center">
+                        <div className="font-bold text-white text-sm">{wt.skinFactor}</div>
+                        <div className="text-[10px] text-slate-400">{t('Skin', 'Скин')}</div>
+                      </div>
+                      <div className="bg-slate-800 rounded-lg p-2 text-center">
+                        <div className="font-bold text-white text-sm">{wt.radiusOfInvestigation} {t('m', 'м')}</div>
+                        <div className="text-[10px] text-slate-400">{t('R inv', 'R исс')}</div>
+                      </div>
+                      <div className="bg-slate-800 rounded-lg p-2 text-center">
+                        <div className="font-bold text-white text-sm">{wt.stabilizedRate}</div>
+                        <div className="text-[10px] text-slate-400">{t('Stab. (bpd)', 'Стаб. (б/д)')}</div>
+                      </div>
+                    </>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Educational Note */}
+            <div className="bg-blue-900/20 border border-blue-700/30 rounded-lg p-3">
+              <div className="text-xs font-bold text-blue-400 mb-1">{t('How to Read', 'Как читать')}</div>
+              <div className="text-[11px] text-slate-400 space-y-1">
+                <p>{t(
+                  'STOIIP (Stock Tank Oil Initially In Place) estimates total oil volume in the reservoir. Recovery Factor determines what fraction can be produced. Compare Recoverable reserves with P50 estimate — they should be in the same range.',
+                  'STOIIP (начальные геологические запасы) оценивает общий объём нефти в коллекторе. Коэффициент извлечения определяет, какая доля может быть добыта. Сравните извлекаемые запасы с оценкой P50 — они должны быть в одном диапазоне.'
+                )}</p>
+                <p>{t(
+                  'Higher permeability (k) and lower viscosity → better flow rates. Net Pay × NTG tells you how much of the reservoir actually holds oil.',
+                  'Высокая проницаемость (k) и низкая вязкость → лучшие дебиты. Эфф. мощность × NTG показывает, какая часть коллектора реально содержит нефть.'
+                )}</p>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Proceed to Gate 3 */}
       {projectData.appraisalComplete && (

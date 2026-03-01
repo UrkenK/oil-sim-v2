@@ -499,6 +499,38 @@ const SetupScreen = ({ multiplayer }) => {
             </div>
           </div>
         </label>
+
+        {/* Production Review Mode (only when detailed mode is on) */}
+        {projectData.detailedWellMode && (
+          <div className="mt-3 ml-8 p-3 bg-slate-800/50 rounded-lg border border-slate-700">
+            <div className="text-sm font-semibold text-amber-400 mb-2">
+              {t('Production Review Mode', 'Режим обзора добычи')}
+            </div>
+            <div className="text-xs text-slate-400 mb-2">
+              {t('Controls how often the simulation pauses for player decisions during production.', 'Определяет, как часто симуляция останавливается для принятия решений игроком.')}
+            </div>
+            <div className="flex gap-2">
+              {[
+                { id: 'continuous', label: t('Continuous', 'Непрерывный'), desc: t('Real-time, no pauses', 'Реальное время, без пауз') },
+                { id: 'semi_annual', label: t('Semi-annual', 'Полугодовой'), desc: t('Pause every 6 months', 'Пауза каждые 6 месяцев') },
+                { id: 'annual', label: t('Annual', 'Годовой'), desc: t('Pause every year', 'Пауза каждый год') },
+              ].map(mode => (
+                <button
+                  key={mode.id}
+                  onClick={() => setProjectData(prev => ({ ...prev, productionReviewMode: mode.id }))}
+                  className={`flex-1 p-2 rounded-lg border text-xs transition-all ${
+                    (projectData.productionReviewMode || 'continuous') === mode.id
+                      ? 'bg-amber-900/40 border-amber-600 text-amber-300'
+                      : 'bg-slate-800 border-slate-600 text-slate-400 hover:border-slate-500'
+                  }`}
+                >
+                  <div className="font-semibold">{mode.label}</div>
+                  <div className="text-[10px] mt-0.5 opacity-70">{mode.desc}</div>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       <button
